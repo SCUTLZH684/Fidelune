@@ -115,12 +115,15 @@ final class DacSessionManager {
             if adapter.category != .playback || adapter.mode != .default || !adapter.categoryOptions.isEmpty {
                 try adapter.setCategory(.playback, mode: .default, options: [])
             }
-            if forceActivation || Int(adapter.sampleRate.rounded()) != targetHz ||
+            if !usb {
+                phase = "system_route"
+                if forceActivation { try adapter.setActive(true, options: []) }
+            } else if Int(adapter.sampleRate.rounded()) != targetHz ||
                 Int(adapter.preferredSampleRate.rounded()) != targetHz {
                 phase = "preferred"
                 try adapter.setPreferredSampleRate(Double(targetHz))
                 try adapter.setActive(true, options: [])
-                if usb && !waitForRate(targetHz, routeUID: initialRoute, timeoutMs: 400) &&
+                if !waitForRate(targetHz, routeUID: initialRoute, timeoutMs: 400) &&
                     adapter.primaryOutputPortUID == initialRoute {
                     phase = "session_cycle"
                     try adapter.setActive(false, options: [])
@@ -128,6 +131,8 @@ final class DacSessionManager {
                     try adapter.setActive(true, options: [])
                     _ = waitForRate(targetHz, routeUID: initialRoute, timeoutMs: 1150)
                 }
+            } else if forceActivation {
+                try adapter.setActive(true, options: [])
             }
         } catch {
             phase = "session_error"
@@ -207,6 +212,7 @@ final class DacSessionManager {
     }
 
     static func mapPortType(_ port: AVAudioSession.Port?) -> OutputRouteKind {
+        guard let port else { return .unknown }
         switch port {
         case .builtInSpeaker: return .speaker
         case .builtInReceiver: return .receiver

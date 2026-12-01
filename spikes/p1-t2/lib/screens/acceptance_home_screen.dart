@@ -87,7 +87,7 @@ class _AcceptanceHomeScreenState extends State<AcceptanceHomeScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      '共 7 项定向复测（约 8~10 分钟；跳过 4 小时耐久测试；DoP 项务必先物理拔下耳机）',
+                      '7 项 · 约 8 分钟。先测扬声器，再接 USB DAC。DoP 已禁用。',
                       style: TextStyle(fontSize: 12, color: FideluneColors.amber),
                     ),
                     const SizedBox(height: 10),

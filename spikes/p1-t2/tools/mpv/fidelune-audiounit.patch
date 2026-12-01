@@ -1,8 +1,13 @@
 diff --git a/audio/out/ao_audiounit.m b/audio/out/ao_audiounit.m
-index 91f0dd1..60f76a9 100644
+index 91f0dd1..a1a62e4 100644
 --- a/audio/out/ao_audiounit.m
 +++ b/audio/out/ao_audiounit.m
-@@ -23,6 +23,8 @@
+@@ -19,10 +19,13 @@
+ #include "internal.h"
+ #include "audio/format.h"
+ #include "osdep/timer.h"
++#include "osdep/atomic.h"
+ #include "options/m_option.h"
  #include "common/msg.h"
  #include "ao_coreaudio_utils.h"
  #include "ao_coreaudio_chmap.h"
@@ -11,17 +16,18 @@ index 91f0dd1..60f76a9 100644
  
  #import <AudioUnit/AudioUnit.h>
  #import <CoreAudio/CoreAudioTypes.h>
-@@ -33,6 +35,9 @@
+@@ -33,6 +36,10 @@
  struct priv {
      AudioUnit audio_unit;
      double device_latency;
 +    struct fidelune_envelope envelope;
 +    int sample_format;
 +    bool had_audio;
++    mp_atomic_int64 drain_until;
  };
  
  static OSStatus au_get_ary(AudioUnit unit, AudioUnitPropertyID inID, AudioUnitScope inScope, AudioUnitElement inElement, void **data, UInt32 *outDataSize)
-@@ -97,7 +102,17 @@ static OSStatus render_cb_lpcm(void *ctx, AudioUnitRenderActionFlags *aflags,
+@@ -97,7 +104,19 @@ static OSStatus render_cb_lpcm(void *ctx, AudioUnitRenderActionFlags *aflags,
      int64_t end = mp_time_us();
      end += p->device_latency * 1e6;
      end += ca_get_latency(ts) + ca_frames_to_us(ao, frames);
@@ -36,11 +42,13 @@ index 91f0dd1..60f76a9 100644
 +                          ao->channels.num / ao->num_planes,
 +                          frames, valid, ao->samplerate, p->sample_format,
 +                          eof && !gapless);
++    if (valid > 0 && eof && !gapless)
++        atomic_store(&p->drain_until, end);
 +    p->had_audio = valid > 0;
      return noErr;
  }
  
-@@ -109,16 +124,14 @@ static bool init_audiounit(struct ao *ao)
+@@ -109,16 +128,14 @@ static bool init_audiounit(struct ao *ao)
      AudioChannelLayout *layout = NULL;
      struct priv *p = ao->priv;
      AVAudioSession *instance = AVAudioSession.sharedInstance;
@@ -65,7 +73,7 @@ index 91f0dd1..60f76a9 100644
  
      AudioComponentDescription desc = (AudioComponentDescription) {
          .componentType         = kAudioUnitType_Output,
-@@ -158,7 +171,9 @@ static bool init_audiounit(struct ao *ao)
+@@ -158,7 +175,9 @@ static bool init_audiounit(struct ao *ao)
          MP_VERBOSE(ao, "channel map: %i: %u\n", i, layout->mChannelDescriptions[i].mChannelLabel);
      }
  
@@ -76,7 +84,14 @@ index 91f0dd1..60f76a9 100644
          ao->channels = (struct mp_chmap)MP_CHMAP_INIT_STEREO;
          MP_VERBOSE(ao, "using stereo output\n");
      } else {
-@@ -230,10 +245,7 @@ static void uninit(struct ao *ao)
+@@ -226,14 +245,14 @@ static void start(struct ao *ao)
+ static void uninit(struct ao *ao)
+ {
+     struct priv *p = ao->priv;
++    int64_t wait = atomic_load(&p->drain_until) - mp_time_us();
++    if (wait > 0 && !fidelune_output_is_blocked())
++        mp_sleep_us(wait > 250000 ? 250000 : wait);
+     AudioOutputUnitStop(p->audio_unit);
      AudioUnitUninitialize(p->audio_unit);
      AudioComponentInstanceDispose(p->audio_unit);
  
@@ -89,19 +104,16 @@ index 91f0dd1..60f76a9 100644
  
  static int init(struct ao *ao)
 diff --git a/audio/out/buffer.c b/audio/out/buffer.c
-index 673ec7a..6d89075 100644
+index 673ec7a..52dbef4 100644
 --- a/audio/out/buffer.c
 +++ b/audio/out/buffer.c
-@@ -180,13 +180,19 @@ static int read_buffer(struct ao *ao, void **data, int samples, bool *eof)
+@@ -179,14 +179,26 @@ static int read_buffer(struct ao *ao, void **data, int samples, bool *eof)
+ // If this is called in paused mode, it will always return 0.
  // The caller should set out_time_us to the expected delay until the last sample
  // reaches the speakers, in microseconds, using mp_time_us() as reference.
- int ao_read_data(struct ao *ao, void **data, int samples, int64_t out_time_us)
-+{
-+    bool eof;
-+    return ao_read_data_with_eof(ao, data, samples, out_time_us, &eof);
-+}
-+
-+int ao_read_data_with_eof(struct ao *ao, void **data, int samples, int64_t out_time_us, bool *eof)
+-int ao_read_data(struct ao *ao, void **data, int samples, int64_t out_time_us)
++static int read_data(struct ao *ao, void **data, int samples, int64_t out_time_us,
++                     bool *render_eof)
  {
      struct buffer_state *p = ao->buffer_state;
      assert(!ao->driver->write);
@@ -109,10 +121,38 @@ index 673ec7a..6d89075 100644
      pthread_mutex_lock(&p->lock);
  
 -    int pos = read_buffer(ao, data, samples, &(bool){0});
-+    int pos = read_buffer(ao, data, samples, eof);
++    bool eof;
++    int pos = read_buffer(ao, data, samples, &eof);
++    if (render_eof) {
++        if (pos == samples && (!p->pending || !mp_aframe_get_size(p->pending))) {
++            struct mp_frame next = mp_pin_out_read(p->input->pins[0]);
++            if (next.type) {
++                eof = next.type == MP_FRAME_EOF;
++                mp_pin_out_unread(p->input->pins[0], next);
++            }
++        }
++        *render_eof = eof;
++    }
  
      if (pos > 0)
          p->end_time_us = out_time_us;
+@@ -203,6 +215,16 @@ int ao_read_data(struct ao *ao, void **data, int samples, int64_t out_time_us)
+     return pos;
+ }
+ 
++int ao_read_data(struct ao *ao, void **data, int samples, int64_t out_time_us)
++{
++    return read_data(ao, data, samples, out_time_us, NULL);
++}
++
++int ao_read_data_with_eof(struct ao *ao, void **data, int samples, int64_t out_time_us, bool *eof)
++{
++    return read_data(ao, data, samples, out_time_us, eof);
++}
++
+ // Same as ao_read_data(), but convert data according to *fmt.
+ // fmt->src_fmt and fmt->channels must be the same as the AO parameters.
+ int ao_read_data_converted(struct ao *ao, struct ao_convert_fmt *fmt,
 diff --git a/audio/out/internal.h b/audio/out/internal.h
 index c3ed9dc..645bcc7 100644
 --- a/audio/out/internal.h

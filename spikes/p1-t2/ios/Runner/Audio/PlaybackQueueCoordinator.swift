@@ -88,7 +88,7 @@ final class PlaybackQueueCoordinator {
         }
         if let dsdModeOverride {
             dsdMode = dsdModeOverride
-            defaults.set(dsdMode.rawValue, forKey: PersistKey.dsdMode)
+            if dsdMode != .dop { defaults.set(dsdMode.rawValue, forKey: PersistKey.dsdMode) }
         }
 
         queue = tracks
@@ -111,6 +111,7 @@ final class PlaybackQueueCoordinator {
 
     func pause() {
         sessionManager.markUserCommandDuringInterruption()
+        guard currentTrack != nil, !isPaused else { return }
         backend.pause(immediate: false)
     }
 
@@ -314,7 +315,9 @@ final class PlaybackQueueCoordinator {
         if let data = try? JSONEncoder().encode(queue) {
             defaults.set(data, forKey: PersistKey.queue)
         }
-        defaults.set(currentOrderIndex, forKey: PersistKey.index)
+        if playOrder.indices.contains(currentOrderIndex) {
+            defaults.set(playOrder[currentOrderIndex], forKey: PersistKey.index)
+        }
         let savedPos = settings.rememberExactPosition ? positionSeconds : 0.0
         defaults.set(savedPos, forKey: PersistKey.position)
     }
@@ -323,7 +326,8 @@ final class PlaybackQueueCoordinator {
         if let rawMode = defaults.string(forKey: PersistKey.playbackMode), let mode = PlaybackMode(rawValue: rawMode) {
             playbackMode = mode
         }
-        if let rawDsd = defaults.string(forKey: PersistKey.dsdMode), let dsd = DsdOutputMode(rawValue: rawDsd) {
+        if let rawDsd = defaults.string(forKey: PersistKey.dsdMode),
+           let dsd = DsdOutputMode(rawValue: rawDsd), dsd != .dop {
             dsdMode = dsd
         }
         if let data = defaults.data(forKey: PersistKey.settings),
@@ -336,7 +340,9 @@ final class PlaybackQueueCoordinator {
             let existing = savedQueue.filter { FileManager.default.fileExists(atPath: $0.filePath) }
             if !existing.isEmpty {
                 queue = existing
-                let savedIdx = max(0, min(existing.count - 1, defaults.integer(forKey: PersistKey.index)))
+                let originalIndex = defaults.integer(forKey: PersistKey.index)
+                let savedTrack = savedQueue.indices.contains(originalIndex) ? savedQueue[originalIndex] : nil
+                let savedIdx = savedTrack.flatMap { existing.firstIndex(of: $0) } ?? 0
                 rebuildPlayOrder(keepingTrackAt: savedIdx, resetIndexToStart: true)
                 positionSeconds = settings.rememberExactPosition ? max(0, defaults.double(forKey: PersistKey.position)) : 0
             }
@@ -351,6 +357,7 @@ extension PlaybackQueueCoordinator: AudioPlaybackBackendDelegate {
         isPlaying = true
         isPaused = false
         self.signalPath = signalPath
+        positionSeconds = backend.currentPositionSeconds
         durationSeconds = backend.currentDurationSeconds
         emitState()
     }
@@ -372,13 +379,9 @@ extension PlaybackQueueCoordinator: AudioPlaybackBackendDelegate {
     }
 
     func backendDidAdvanceGaplessly(to track: TrackSpec, signalPath: SignalPathSnapshot) {
-        if playbackMode == .repeatOne { /* retain the current index */ }
-        else if let nextIdx = playOrder.indices.first(where: { $0 > currentOrderIndex && queue[playOrder[$0]].id == track.id }) {
-            currentOrderIndex = nextIdx
-        } else if currentOrderIndex + 1 < playOrder.count {
-            currentOrderIndex += 1
-        } else if playbackMode == .repeatAll || playbackMode == .shuffle {
-            currentOrderIndex = 0
+        if playbackMode != .repeatOne {
+            if currentOrderIndex + 1 < playOrder.count { currentOrderIndex += 1 }
+            else if playbackMode == .repeatAll || playbackMode == .shuffle { currentOrderIndex = 0 }
         }
         isPlaying = true
         isPaused = false

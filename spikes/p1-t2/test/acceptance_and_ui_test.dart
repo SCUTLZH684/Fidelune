@@ -379,7 +379,7 @@ void main() {
     expect(find.textContaining('系统不可读'), findsOneWidget);
   });
 
-  testWidgets('Targeted retest UI enforces blocking-tag lock & T6 explicit DoP low-volume action', (tester) async {
+  testWidgets('Guided acceptance enforces blocking tags and sends the explicit DoP rejection request', (tester) async {
     final gateway = FakeAudioEngineGateway();
     await tester.pumpWidget(FideluneApp(gateway: gateway));
     await tester.pumpAndSettle();
@@ -449,7 +449,7 @@ void main() {
     await tester.tap(t6Finder);
     await tester.pumpAndSettle();
 
-    final sceneABtn = find.textContaining('验证 DoP 拦截');
+    final sceneABtn = find.text('验证 DoP 拦截');
     await tester.scrollUntilVisible(sceneABtn, 200, scrollable: detailScroll);
     await tester.ensureVisible(sceneABtn);
     await tester.pumpAndSettle();

@@ -83,7 +83,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         let initial = session.currentProfile()
         let epoch = fidelune_output_route_epoch()
         requestedRate = info.dsd != 0 ? min(Int(info.rate), 176400) : Int(info.rate)
-        requireMatchedRate = initial.routeKind.isWiredDacCapable
+        requireMatchedRate = initial.isUsbDac
         let result = session.negotiateSampleRate(targetHz: requestedRate, forceActivation: forceActivation)
         let verified = session.currentProfile()
         guard fidelune_output_route_epoch() == epoch, initial.portUID == verified.portUID,
@@ -342,9 +342,6 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
                       let track, activeID == data.playlist_entry_id else { continue }
                 if data.reason == MPV_END_FILE_REASON_EOF {
                     if queuedID != nil { continue }
-                    // Libmpv has delivered the entry's buffered frames. Keep the session active for the next rate.
-                    let drain = session.adapter.outputLatency + session.adapter.ioBufferDuration
-                    Thread.sleep(forTimeInterval: max(0, min(0.25, drain)))
                     closePlayer()
                     delegate?.backendDidCompleteTrack(track: track)
                 } else if data.reason == MPV_END_FILE_REASON_ERROR {
