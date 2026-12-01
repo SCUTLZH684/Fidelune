@@ -1,4 +1,4 @@
-"""Unit tests for Fidelune BASS tooling (runs on Windows without ffmpeg/Xcode)."""
+"""Portable tests for Fidelune fixtures and PCM comparison."""
 
 from __future__ import annotations
 
@@ -11,22 +11,10 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import compare_pcm  # noqa: E402
-import fetch_bass  # noqa: E402
 import fixtures  # noqa: E402
 
 
-class BassToolsTests(unittest.TestCase):
-    def test_bass_deps_manifest_complete_and_valid_sha256(self) -> None:
-        manifest = fetch_bass.load_manifest()
-        pkgs = {pkg["name"]: pkg for pkg in manifest["packages"]}
-        expected = {"bass", "bassmix", "bassdsd", "bassflac", "basswv", "bassape", "bassopus"}
-        self.assertEqual(set(pkgs.keys()), expected)
-        for name, pkg in pkgs.items():
-            self.assertEqual(len(pkg["sha256"]), 64, name)
-            self.assertTrue(pkg["url"].startswith("https://www.un4seen.com/files/"))
-            self.assertTrue(pkg["xcframework"].endswith(".xcframework"))
-            self.assertTrue(pkg["header"].endswith(".h"))
-
+class AudioToolsTests(unittest.TestCase):
     def test_tone_and_compare_pcm_controls(self) -> None:
         rate = 44100
         chans = 2

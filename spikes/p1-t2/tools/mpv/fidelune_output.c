@@ -15,6 +15,7 @@ static atomic_uint route_epoch = 1;
 static atomic_uint allowed_epoch;
 static atomic_uint unexpected_silence;
 static atomic_bool gapless;
+static atomic_bool carrier_rejected;
 
 #define PUBLIC __attribute__((visibility("default")))
 
@@ -41,6 +42,8 @@ PUBLIC unsigned fidelune_output_unexpected_silence_count(void)
 {
     return atomic_load(&unexpected_silence);
 }
+PUBLIC int fidelune_output_carrier_rejected(void) { return atomic_load(&carrier_rejected); }
+PUBLIC void fidelune_output_reset_carrier(void) { atomic_store(&carrier_rejected, false); }
 
 bool fidelune_output_is_blocked(void)
 {
@@ -82,6 +85,30 @@ static void scale(void *data, unsigned count, int format, int gain)
     }
 }
 
+static bool carrier_detected(struct fidelune_envelope *env, void **planes,
+                             unsigned plane_count, unsigned width, unsigned frames)
+{
+    for (unsigned i = 0; i < frames; i++) {
+        unsigned marker = ((const uint32_t *)planes[0])[i * width] >> 24;
+        bool same_marker = marker == 0x05 || marker == 0xFA;
+        for (unsigned p = 0; p < plane_count && same_marker; p++) {
+            const uint32_t *data = planes[p];
+            for (unsigned channel = 0; channel < width; channel++)
+                same_marker &= (data[i * width + channel] >> 24) == marker;
+        }
+        if (!same_marker)
+            env->carrier_run = 0;
+        else if (marker != env->carrier_marker)
+            env->carrier_run++;
+        else
+            env->carrier_run = 1;
+        env->carrier_marker = marker;
+        if (env->carrier_run >= 8)
+            return true;
+    }
+    return false;
+}
+
 void fidelune_output_apply(struct fidelune_envelope *env, void **planes,
                            unsigned plane_count, unsigned width, unsigned frames,
                            unsigned valid, unsigned rate, int format, bool final_block)
@@ -91,7 +118,12 @@ void fidelune_output_apply(struct fidelune_envelope *env, void **planes,
     unsigned bytes = format == FIDELUNE_SAMPLE_S16 ? 2 :
                      format == FIDELUNE_SAMPLE_DOUBLE ? 8 : 4;
     unsigned stride = width * bytes;
-    bool blocked = fidelune_output_is_blocked();
+    bool blocked = fidelune_output_is_blocked() || atomic_load(&carrier_rejected);
+    if (!blocked && format == FIDELUNE_SAMPLE_S32 && rate >= 176400 && rate % 176400 == 0 &&
+        carrier_detected(env, planes, plane_count, width, valid)) {
+        atomic_store(&carrier_rejected, true);
+        blocked = true;
+    }
     unsigned mode = ticket & 3;
     if (env->request != ticket) {
         env->request = ticket;

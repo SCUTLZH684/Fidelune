@@ -78,6 +78,9 @@ class _FideluneShellState extends State<FideluneShell> {
     }
     try {
       final res = await widget.gateway.initialize().timeout(const Duration(seconds: 20));
+      if (!res.initialized) {
+        throw StateError('libmpv 或内置音源未就绪');
+      }
       await _acceptanceController.loadPersistedState();
       if (!mounted) return;
       setState(() {

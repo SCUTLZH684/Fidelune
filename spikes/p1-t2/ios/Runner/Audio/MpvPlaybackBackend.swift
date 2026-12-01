@@ -135,6 +135,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         starting = true
         pauseRequiresRebuild = false
         lastSilenceCount = fidelune_output_unexpected_silence_count()
+        fidelune_output_reset_carrier()
         _ = fidelune_output_request(FIDELUNE_MUTE)
         fidelune_output_allow_route(epoch)
         var command = ["loadfile", track.filePath, "replace"]
@@ -370,6 +371,10 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
 
     private func updateProgress() {
         guard let mpv, (isPlaying || starting), let track, let source else { return }
+        if fidelune_output_carrier_rejected() != 0 {
+            fail(track, "dop_detected", "检测到预封装 DoP 的交替标记，已静音停止。")
+            return
+        }
         let profile = session.currentProfile()
         if profile.portUID != routeUID || allowedEpoch != fidelune_output_route_epoch() {
             pause(immediate: true)

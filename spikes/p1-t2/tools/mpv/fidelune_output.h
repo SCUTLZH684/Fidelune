@@ -35,6 +35,8 @@ void fidelune_output_invalidate_route(void);
 void fidelune_output_allow_route(uint32_t epoch);
 void fidelune_output_allow_gapless(int allow);
 unsigned fidelune_output_unexpected_silence_count(void);
+int fidelune_output_carrier_rejected(void);
+void fidelune_output_reset_carrier(void);
 int fidelune_probe_track(const char *path, FideluneTrackInfo *info);
 const char *fidelune_ffmpeg_license(void);
 
@@ -47,6 +49,8 @@ struct fidelune_envelope {
     int gain;
     int from;
     int to;
+    unsigned carrier_run;
+    unsigned carrier_marker;
 };
 
 bool fidelune_output_is_blocked(void);

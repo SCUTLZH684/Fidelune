@@ -234,15 +234,8 @@ class AcceptanceController extends ChangeNotifier {
         // Hard guardrail: blocking failure tags cannot produce a passed verdict.
         effectiveStatus = TestItemStatus.failed;
       } else if (item != null &&
-          passBlockReason(item: item, selectedTags: effectiveTags, dacRateObservations: effectiveObs) != null &&
-          effectiveTags.isEmpty) {
-        // Only coerce to failed if non-matching observations exist
-        final hasMismatch = item.dacRateChecklistHz.any(
-          (hz) => effectiveObs[hz] != null && effectiveObs[hz]!.isNotEmpty && effectiveObs[hz] != '匹配',
-        );
-        if (hasMismatch) {
-          effectiveStatus = TestItemStatus.failed;
-        }
+          passBlockReason(item: item, selectedTags: effectiveTags, dacRateObservations: effectiveObs) != null) {
+        effectiveStatus = TestItemStatus.failed;
       }
     }
 

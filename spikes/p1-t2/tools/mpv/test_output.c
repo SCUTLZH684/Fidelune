@@ -57,5 +57,15 @@ int main(void)
 {
     const unsigned rates[] = {44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000};
     for (unsigned i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) test_rate(rates[i]);
+    uint32_t carrier[16];
+    for (unsigned i = 0; i < 8; i++)
+        carrier[i * 2] = carrier[i * 2 + 1] = (i & 1) ? 0xFA696900 : 0x05696900;
+    struct fidelune_envelope env = {0};
+    void *planes[] = {carrier};
+    fidelune_output_apply(&env, planes, 1, 2, 8, 8, 176400, FIDELUNE_SAMPLE_S32, false);
+    assert(fidelune_output_carrier_rejected());
+    for (unsigned i = 0; i < 16; i++) assert(carrier[i] == 0);
+    fidelune_output_reset_carrier();
+    assert(!fidelune_output_carrier_rejected());
     return 0;
 }
