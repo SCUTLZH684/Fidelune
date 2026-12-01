@@ -21,6 +21,10 @@ git -C "$mpv_dir" apply "$native_dir/mpv-remove-libass.patch"
 git -C "$mpv_dir" apply "$native_dir/fidelune-audiounit.patch"
 cp "$native_dir"/fidelune_{output.h,output.c,probe.c} "$mpv_dir/audio/out/"
 
+decoders='aac,aac_fixed,aac_latm,ac3,ac3_fixed,alac,ape,dca,dst,eac3,flac'
+decoders+=',dsd_lsbf,dsd_lsbf_planar,dsd_msbf,dsd_msbf_planar,mp1,mp1float,mp2,mp2float,mp3,mp3float'
+decoders+=',opus,shorten,truehd,tta,vorbis,wavpack,wmalossless,wmapro,wmav1,wmav2,adpcm_*,pcm_*'
+
 for sdk in iphoneos iphonesimulator; do
     target=arm64-apple-ios15.0
     if [[ "$sdk" == iphonesimulator ]]; then
@@ -41,7 +45,8 @@ for sdk in iphoneos iphonesimulator; do
             --enable-pic --disable-gpl --disable-nonfree --disable-version3 \
             --enable-static --disable-shared --disable-autodetect --disable-network \
             --disable-programs --disable-doc --disable-debug --disable-devices \
-            --disable-encoders --disable-muxers --disable-hwaccels
+            --disable-encoders --disable-muxers --disable-hwaccels \
+            --disable-decoders "--enable-decoder=$decoders"
         make -j"$(sysctl -n hw.ncpu)"
         make install
     ) > "$build_dir/$sdk-ffmpeg.log" 2>&1 || {
@@ -70,7 +75,8 @@ EOF
     mpv_build="$build_dir/$sdk-mpv"
     meson setup "$mpv_build" "$mpv_dir" --cross-file "$cross" \
         --buildtype=release --auto-features=disabled --wrap-mode=nodownload -Dprefer_static=true \
-        -Dgpl=false -Dcplayer=false -Dlibmpv=true -Daudiounit=enabled
+        -Dgpl=false -Dcplayer=false -Dlibmpv=true -Daudiounit=enabled -Dstdatomic=enabled \
+        -Dgl=disabled -Dplain-gl=disabled
     meson compile -C "$mpv_build"
     framework="$build_dir/$sdk/Mpv.framework"
     mkdir -p "$framework/Headers" "$framework/Modules" "$framework/Licenses"

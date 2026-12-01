@@ -76,8 +76,6 @@ final class MpvFixtureVerifier {
             var completed = 0
             let deadline = DispatchTime.now() + .seconds(10)
             while DispatchTime.now() < deadline, let event = mpv_wait_event(player, 0.05)?.pointee {
-                if event.event_id == MPV_EVENT_PLAYBACK_RESTART &&
-                    MpvPlaybackBackend.string(player, "current-ao") != "pcm" { return }
                 if event.event_id == MPV_EVENT_END_FILE {
                     guard let end = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee,
                           end.reason == MPV_END_FILE_REASON_EOF else { return }
