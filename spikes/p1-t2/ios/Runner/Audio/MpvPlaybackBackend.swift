@@ -479,12 +479,13 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
     static func makePlayer(options: [String: String], body: (OpaquePointer) -> Void) -> Bool {
         guard let player = mpv_create() else { return false }
         let base = [
-            "config": "no", "idle": "yes", "video": "no", "audio-file-auto": "no", "load-scripts": "no",
+            "config": "no", "idle": "yes", "video": "no", "audio-file-auto": "no",
             "load-unsafe-playlists": "no", "demuxer": "lavf", "audio-display": "no", "audio-buffer": "0.25",
             "replaygain": "no", "volume": "100", "audio-spdif": "", "hr-seek": "yes",
         ]
         for (name, value) in base.merging(options, uniquingKeysWith: { _, value in value }) {
             if mpv_set_option_string(player, name, value) < 0 {
+                NSLog("FIDELUNE_LIBMPV cannot set libmpv option %@", name)
                 mpv_terminate_destroy(player)
                 return false
             }

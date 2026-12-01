@@ -19,7 +19,9 @@ checkout https://github.com/mpv-player/mpv.git v0.36.0 f4210f84906c3b00a65fba198
 checkout https://github.com/FFmpeg/FFmpeg.git n6.1.4 34277e12e80031c7f89494ba543684bc1dd0be8f "$ffmpeg_dir"
 git -C "$mpv_dir" apply "$native_dir/mpv-remove-libass.patch"
 git -C "$mpv_dir" apply "$native_dir/fidelune-audiounit.patch"
+git -C "$mpv_dir" apply "$native_dir/fidelune-audio-only-osd.patch"
 cp "$native_dir"/fidelune_{output.h,output.c,probe.c} "$mpv_dir/audio/out/"
+cp "$native_dir/osd_audio_only.c" "$mpv_dir/sub/"
 
 decoders='aac,aac_fixed,aac_latm,ac3,ac3_fixed,alac,ape,dca,dst,eac3,flac'
 decoders+=',dsd_lsbf,dsd_lsbf_planar,dsd_msbf,dsd_msbf_planar,mp1,mp1float,mp2,mp2float,mp3,mp3float'
@@ -76,7 +78,7 @@ EOF
     meson setup "$mpv_build" "$mpv_dir" --cross-file "$cross" \
         --buildtype=release --auto-features=disabled --wrap-mode=nodownload -Dprefer_static=true \
         -Dgpl=false -Dcplayer=false -Dlibmpv=true -Daudiounit=enabled -Dstdatomic=enabled \
-        -Dgl=disabled -Dplain-gl=disabled
+        -Dgl=disabled -Dplain-gl=disabled -Db_lundef=true
     meson compile -C "$mpv_build"
     framework="$build_dir/$sdk/Mpv.framework"
     mkdir -p "$framework/Headers" "$framework/Modules" "$framework/Licenses"

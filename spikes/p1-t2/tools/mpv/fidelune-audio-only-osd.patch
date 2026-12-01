@@ -1,0 +1,80 @@
+diff --git a/meson.build b/meson.build
+index d43b171..cb7859d 100644
+--- a/meson.build
++++ b/meson.build
+@@ -179,14 +179,13 @@ sources = files(
+     'stream/stream_slice.c',
+ 
+     ## Subtitles
+-    'sub/ass_mp.c',
+     'sub/dec_sub.c',
+     'sub/draw_bmp.c',
+     'sub/filter_sdh.c',
+     'sub/img_convert.c',
+     'sub/lavc_conv.c',
+     'sub/osd.c',
+-    'sub/osd_libass.c',
++    'sub/osd_audio_only.c',
+     'sub/sd_ass.c',
+     'sub/sd_lavc.c',
+ 
+diff --git a/sub/dec_sub.c b/sub/dec_sub.c
+index 30f5b65..1aa6859 100644
+--- a/sub/dec_sub.c
++++ b/sub/dec_sub.c
+@@ -22,6 +22,7 @@
+ #include <assert.h>
+ #include <pthread.h>
+ 
++#include "config.h"
+ #include "demux/demux.h"
+ #include "sd.h"
+ #include "dec_sub.h"
+@@ -38,7 +39,9 @@ extern const struct sd_functions sd_lavc;
+ 
+ static const struct sd_functions *const sd_list[] = {
+     &sd_lavc,
++#if HAVE_LIBASS
+     &sd_ass,
++#endif
+     NULL
+ };
+ 
+diff --git a/sub/sd_ass.c b/sub/sd_ass.c
+index 0e55f7f..8d3c87e 100644
+--- a/sub/sd_ass.c
++++ b/sub/sd_ass.c
+@@ -38,6 +38,7 @@
+ #include "ass_mp.h"
+ #include "sd.h"
+ 
++#if HAVE_LIBASS
+ struct sd_ass_priv {
+     struct ass_library *ass_library;
+     struct ass_renderer *ass_renderer;
+@@ -625,6 +626,8 @@ done:
+     return res;
+ }
+ 
++#endif
++
+ struct buf {
+     char *start;
+     int size;
+@@ -687,6 +690,7 @@ static void ass_to_plaintext(struct buf *b, const char *in)
+     }
+ }
+ 
++#if HAVE_LIBASS
+ // Empty string counts as whitespace. Reads s[len-1] even if there are \0s.
+ static bool is_whitespace_only(char *s, int len)
+ {
+@@ -998,6 +1002,8 @@ static void mangle_colors(struct sd *sd, struct sub_bitmaps *parts)
+     }
+ }
+ 
++#endif
++
+ int sd_ass_fmt_offset(const char *evt_fmt)
+ {
+     // "Text" is always last (as it's arbitrary content in buf), e.g. format:

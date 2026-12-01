@@ -27,12 +27,15 @@
 ## 构建和分发
 
 - libmpv `v0.36.0` 固定到 `f4210f84906c3b00a65fba198c8127b6757b9350`，使用 Meson `gpl=false`。FFmpeg `n6.1.4` 固定到 `34277e12e80031c7f89494ba543684bc1dd0be8f`，关闭 GPL、nonfree 和 v3 组件，静态合入动态 `Mpv.framework`。Flutter 直接链接该动态框架，IPA 不包含 BASS。构建脚本记录源码和配置，内置第三方许可随设备框架交付。 [mpv 授权](https://github.com/mpv-player/mpv/blob/v0.36.0/Copyright) · [FFmpeg 许可](https://www.ffmpeg.org/legal.html)
+- 音频构建省略视频解码、脚本和字幕渲染。Linux 实库加载检查发现上游裁剪补丁仍留下字幕函数引用，因此补齐了音频版空 OSD 后端，禁用 ASS 驱动注册，并将未定义符号设为链接错误。
 - Flutter 和实际锁定 Dart 包见 `pubspec.lock`。media-kit 的 MIT 文本适用于复用构建补丁，libass 头文件保留原 ISC 声明。macOS 夹具生成工具与 iOS 动态框架是两套构建，前者用于生成和核验素材。
 - 加密制品用于所有者签装 QA。商业分发仍需解决 LGPL 适用的完整对应源码、通知和重新链接或替换能力，审查 Apple 包签名和商店条款的影响，并完成编解码器的地区性权利审查。源码锁定和动态框架是此审查的输入。
 
 ## 自动化和物理验收
 
 自动化包括夹具哈希及无损解码核验、Python 比对正负控制、C 层在八档采样率下的斜坡时长与稳态样值测试、失效路由许可和 DoP 标记测试、Flutter 验收勾选拦截，以及用真正 libmpv 库做 Simulator PCM 回读。自动回读以 libmpv 文件输出为证据。 iPhone 的 AudioUnit、实际 USB 数据和物理 DAC 仍需分别核对。
+
+已在 WSL 使用同版本的 libmpv 和 FFmpeg 编译并加载实库。通过与 iOS 自检相同的文件输出选项，44.1 kHz 拼接 264,600 帧、96 kHz 拼接 576,000 帧和 48 kHz 24 位 288,000 帧均与参考 WAV 的逐帧样值一致。iOS 的 FLAC 拼接和平台封装由独立的 Simulator 工作流验证。
 
 从 Windows 桌面用 Sideloadly 选择本次交付版，沿用已验证的账户与 USB 安装流程。打开「集中验收」，先运行自动校验，按下表做一轮约 8 分钟的真机验证。先调低扬声器或耳放监听音量。结束后在「报告导出」保存 Markdown、JSON 和 JSONL。
 
