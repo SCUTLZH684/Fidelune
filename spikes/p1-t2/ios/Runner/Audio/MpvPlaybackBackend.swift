@@ -136,14 +136,14 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         pauseRequiresRebuild = false
         lastSilenceCount = fidelune_output_unexpected_silence_count()
         fidelune_output_reset_carrier()
-        _ = fidelune_output_request(FIDELUNE_MUTE)
+        _ = fidelune_output_request(Int32(FIDELUNE_MUTE))
         fidelune_output_allow_route(epoch)
         var command = ["loadfile", track.filePath, "replace"]
         if position > 0 {
             command.append("start=" + String(format: "%.9f", locale: Locale(identifier: "en_US_POSIX"), position))
         }
         // Keep startup armed before libmpv can render. Same-spec playlist entries never re-arm this gate.
-        fadeInTicket = fidelune_output_request(FIDELUNE_FADE_IN)
+        fadeInTicket = fidelune_output_request(Int32(FIDELUNE_FADE_IN))
         let opened = Self.command(mpv, command)
         guard opened else { fail(track, "mpv_load", "无法加载 \(track.fileName)"); return }
         activeID = Self.integer(mpv, "playlist/0/id")
@@ -199,7 +199,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
             return
         }
         if immediate {
-            _ = fidelune_output_request(FIDELUNE_MUTE)
+            _ = fidelune_output_request(Int32(FIDELUNE_MUTE))
             if !starting { currentPositionSeconds = position(mpv) }
             closePlayer()
             pauseRequiresRebuild = true
@@ -218,7 +218,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         if let mpv, !pauseRequiresRebuild, routeUID == session.adapter.primaryOutputPortUID,
            allowedEpoch == fidelune_output_route_epoch(),
            !requireMatchedRate || Int(session.adapter.sampleRate.rounded()) == requestedRate {
-            fadeInTicket = fidelune_output_request(FIDELUNE_FADE_IN)
+            fadeInTicket = fidelune_output_request(Int32(FIDELUNE_FADE_IN))
             if Self.set(mpv, "pause", "no"), let track {
                 isPlaying = true
                 delegate?.backendDidStartPlaying(track: track, signalPath: currentSignalPath)
@@ -259,7 +259,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
 
     private func quiesce() {
         guard isPlaying || starting else { return }
-        let ticket = fidelune_output_request(FIDELUNE_FADE_OUT)
+        let ticket = fidelune_output_request(Int32(FIDELUNE_FADE_OUT))
         let deadline = DispatchTime.now() + .milliseconds(75)
         while fidelune_output_acknowledged(ticket) == 0 &&
             allowedEpoch == fidelune_output_route_epoch() && DispatchTime.now() < deadline {
@@ -270,7 +270,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
             let drain = session.adapter.outputLatency + session.adapter.ioBufferDuration
             Thread.sleep(forTimeInterval: max(0, min(0.25, drain)))
         }
-        _ = fidelune_output_request(FIDELUNE_MUTE)
+        _ = fidelune_output_request(Int32(FIDELUNE_MUTE))
         logger.log(event: "pcm-transition-drain", category: "playback", message: "已静音",
                    fields: ["rampMs": 8, "renderAck": rendered, "ioBufferMs": session.adapter.ioBufferDuration * 1000,
                             "outputLatencyMs": session.adapter.outputLatency * 1000])
@@ -280,7 +280,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         generation += 1
         timer?.cancel()
         timer = nil
-        _ = fidelune_output_request(FIDELUNE_MUTE)
+        _ = fidelune_output_request(Int32(FIDELUNE_MUTE))
         fidelune_output_allow_gapless(0)
         if let mpv {
             mpv_set_wakeup_callback(mpv, nil, nil)
