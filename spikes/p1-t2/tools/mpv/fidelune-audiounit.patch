@@ -1,0 +1,150 @@
+diff --git a/audio/out/ao_audiounit.m b/audio/out/ao_audiounit.m
+index 91f0dd1..60f76a9 100644
+--- a/audio/out/ao_audiounit.m
++++ b/audio/out/ao_audiounit.m
+@@ -23,6 +23,8 @@
+ #include "common/msg.h"
+ #include "ao_coreaudio_utils.h"
+ #include "ao_coreaudio_chmap.h"
++#define FIDELUNE_RENDER
++#include "fidelune_output.h"
+ 
+ #import <AudioUnit/AudioUnit.h>
+ #import <CoreAudio/CoreAudioTypes.h>
+@@ -33,6 +35,9 @@
+ struct priv {
+     AudioUnit audio_unit;
+     double device_latency;
++    struct fidelune_envelope envelope;
++    int sample_format;
++    bool had_audio;
+ };
+ 
+ static OSStatus au_get_ary(AudioUnit unit, AudioUnitPropertyID inID, AudioUnitScope inScope, AudioUnitElement inElement, void **data, UInt32 *outDataSize)
+@@ -97,7 +102,17 @@ static OSStatus render_cb_lpcm(void *ctx, AudioUnitRenderActionFlags *aflags,
+     int64_t end = mp_time_us();
+     end += p->device_latency * 1e6;
+     end += ca_get_latency(ts) + ca_frames_to_us(ao, frames);
+-    ao_read_data(ao, planes, frames, end);
++    bool eof = false;
++    int valid = ao_read_data_with_eof(ao, planes, frames, end, &eof);
++    bool gapless = fidelune_output_is_gapless();
++    if (gapless && valid < frames && p->had_audio &&
++        !fidelune_output_is_blocked() && !fidelune_output_is_transitioning())
++        fidelune_output_note_unexpected_silence();
++    fidelune_output_apply(&p->envelope, planes, ao->num_planes,
++                          ao->channels.num / ao->num_planes,
++                          frames, valid, ao->samplerate, p->sample_format,
++                          eof && !gapless);
++    p->had_audio = valid > 0;
+     return noErr;
+ }
+ 
+@@ -109,16 +124,14 @@ static bool init_audiounit(struct ao *ao)
+     AudioChannelLayout *layout = NULL;
+     struct priv *p = ao->priv;
+     AVAudioSession *instance = AVAudioSession.sharedInstance;
+-    AVAudioSessionPortDescription *port = nil;
+-    NSInteger maxChannels = instance.maximumOutputNumberOfChannels;
+-    NSInteger prefChannels = MIN(maxChannels, ao->channels.num);
+-
+-    MP_VERBOSE(ao, "max channels: %ld, requested: %d\n", maxChannels, (int)ao->channels.num);
+-
+-    [instance setCategory:AVAudioSessionCategoryPlayback error:nil];
+-    [instance setMode:AVAudioSessionModeMoviePlayback error:nil];
+-    [instance setActive:YES error:nil];
+-    [instance setPreferredOutputNumberOfChannels:prefChannels error:nil];
++    // The app owns session activation, route identity, and rate negotiation.
++    switch (af_fmt_from_planar(ao->format)) {
++    case AF_FORMAT_S16: p->sample_format = FIDELUNE_SAMPLE_S16; break;
++    case AF_FORMAT_S32: p->sample_format = FIDELUNE_SAMPLE_S32; break;
++    case AF_FORMAT_FLOAT: p->sample_format = FIDELUNE_SAMPLE_FLOAT; break;
++    case AF_FORMAT_DOUBLE: p->sample_format = FIDELUNE_SAMPLE_DOUBLE; break;
++    default: return false;
++    }
+ 
+     AudioComponentDescription desc = (AudioComponentDescription) {
+         .componentType         = kAudioUnitType_Output,
+@@ -158,7 +171,9 @@ static bool init_audiounit(struct ao *ao)
+         MP_VERBOSE(ao, "channel map: %i: %u\n", i, layout->mChannelDescriptions[i].mChannelLabel);
+     }
+ 
+-    if (af_fmt_is_spdif(ao->format) || instance.outputNumberOfChannels <= 2) {
++    if (ao->channels.num <= instance.outputNumberOfChannels) {
++        MP_VERBOSE(ao, "using source channel mapping\n");
++    } else if (instance.outputNumberOfChannels <= 2) {
+         ao->channels = (struct mp_chmap)MP_CHMAP_INIT_STEREO;
+         MP_VERBOSE(ao, "using stereo output\n");
+     } else {
+@@ -230,10 +245,7 @@ static void uninit(struct ao *ao)
+     AudioUnitUninitialize(p->audio_unit);
+     AudioComponentInstanceDispose(p->audio_unit);
+ 
+-    [AVAudioSession.sharedInstance
+-        setActive:NO
+-        withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+-        error:nil];
++
+ }
+ 
+ static int init(struct ao *ao)
+diff --git a/audio/out/buffer.c b/audio/out/buffer.c
+index 673ec7a..6d89075 100644
+--- a/audio/out/buffer.c
++++ b/audio/out/buffer.c
+@@ -180,13 +180,19 @@ static int read_buffer(struct ao *ao, void **data, int samples, bool *eof)
+ // The caller should set out_time_us to the expected delay until the last sample
+ // reaches the speakers, in microseconds, using mp_time_us() as reference.
+ int ao_read_data(struct ao *ao, void **data, int samples, int64_t out_time_us)
++{
++    bool eof;
++    return ao_read_data_with_eof(ao, data, samples, out_time_us, &eof);
++}
++
++int ao_read_data_with_eof(struct ao *ao, void **data, int samples, int64_t out_time_us, bool *eof)
+ {
+     struct buffer_state *p = ao->buffer_state;
+     assert(!ao->driver->write);
+ 
+     pthread_mutex_lock(&p->lock);
+ 
+-    int pos = read_buffer(ao, data, samples, &(bool){0});
++    int pos = read_buffer(ao, data, samples, eof);
+ 
+     if (pos > 0)
+         p->end_time_us = out_time_us;
+diff --git a/audio/out/internal.h b/audio/out/internal.h
+index c3ed9dc..645bcc7 100644
+--- a/audio/out/internal.h
++++ b/audio/out/internal.h
+@@ -201,6 +201,7 @@ struct ao_driver {
+ // These functions can be called by AOs.
+ 
+ int ao_read_data(struct ao *ao, void **data, int samples, int64_t out_time_us);
++int ao_read_data_with_eof(struct ao *ao, void **data, int samples, int64_t out_time_us, bool *eof);
+ 
+ bool ao_chmap_sel_adjust(struct ao *ao, const struct mp_chmap_sel *s,
+                          struct mp_chmap *map);
+diff --git a/meson.build b/meson.build
+index f9fe4e7..685e0a5 100644
+--- a/meson.build
++++ b/meson.build
+@@ -771,7 +771,7 @@ if features['alsa']
+ endif
+ 
+ audiounit = {
+-    'deps': dependency('appleframeworks', modules: ['Foundation', 'AudioToolbox'],
++    'deps': dependency('appleframeworks', modules: ['Foundation', 'AudioToolbox', 'AVFoundation'],
+                        required: get_option('audiounit')),
+     'symbol': cc.has_header_symbol('AudioToolbox/AudioToolbox.h', 'kAudioUnitSubType_RemoteIO',
+                                    required: get_option('audiounit')),
+@@ -779,7 +779,8 @@ audiounit = {
+ features += {'audiounit': audiounit['deps'].found() and audiounit['symbol']}
+ if features['audiounit']
+     dependencies += audiounit['deps']
+-    sources += files('audio/out/ao_audiounit.m')
++    sources += files('audio/out/ao_audiounit.m', 'audio/out/fidelune_output.c',
++                     'audio/out/fidelune_probe.c')
+ endif
+ 
+ coreaudio = dependency('appleframeworks', modules: ['CoreFoundation', 'CoreAudio',

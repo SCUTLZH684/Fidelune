@@ -1,0 +1,224 @@
+import AVFoundation
+import Foundation
+import Mpv
+
+let audioWork = DispatchQueue(label: "fidelune.libmpv.audio", qos: .userInitiated)
+
+struct RateNegotiationResult {
+    let requestedHz: Int
+    let sessionActualHz: Int
+    let matchedTarget: Bool
+    let phaseReached: String
+    let settleElapsedMs: Int
+    let sessionError: String?
+
+    func toDictionary() -> [String: Any] {
+        [
+            "requestedHz": requestedHz, "sessionActualHz": sessionActualHz,
+            "matchedTarget": matchedTarget, "phaseReached": phaseReached,
+            "settleElapsedMs": settleElapsedMs, "sessionError": sessionError as Any,
+        ]
+    }
+}
+
+protocol DacSessionManagerDelegate: AnyObject {
+    func sessionDidUpdateProfile(_ profile: DacCapabilityProfile)
+    func sessionDidRequestPauseForRouteRemoval(route: OutputRouteKind)
+    func sessionDidBeginInterruption(wasPlaying: Bool)
+    func sessionShouldResumeAfterInterruption()
+    func sessionDidObserveMediaServicesLost()
+    func sessionDidObserveMediaServicesReset()
+}
+
+final class DacSessionManager {
+    static let probeRates = [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000]
+    weak var delegate: DacSessionManagerDelegate?
+    var isPlayingProvider: (() -> Bool)?
+    private(set) var isInterrupted = false
+    private(set) var pausedForRouteRemoval = false
+    private var resumeAfterInterruption = false
+    private var observers: [NSObjectProtocol] = []
+    private var probedRates: [String: Set<Int>] = [:]
+    private var previousUID: String?
+    private let logger: DiagnosticsSink
+    let adapter: AudioSessionAdapter
+
+    init(adapter: AudioSessionAdapter = SystemAudioSessionAdapter(), logger: DiagnosticsSink = DiagnosticsLogger.shared) {
+        self.adapter = adapter
+        self.logger = logger
+    }
+
+    deinit {
+        for token in observers { NotificationCenter.default.removeObserver(token) }
+    }
+
+    func observe() {
+        guard observers.isEmpty else { return }
+        previousUID = adapter.primaryOutputPortUID
+        let center = NotificationCenter.default
+        for name in [AVAudioSession.routeChangeNotification, AVAudioSession.interruptionNotification,
+                     AVAudioSession.mediaServicesWereLostNotification, AVAudioSession.mediaServicesWereResetNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
+                // The render gate closes before serial work waiting on the DAC can return.
+                let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                let priorRoute = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
+                let routeMoved = priorRoute?.outputs.first?.uid != nil &&
+                    priorRoute?.outputs.first?.uid != AVAudioSession.sharedInstance().currentRoute.outputs.first?.uid
+                let interruption = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                if (name == AVAudioSession.routeChangeNotification &&
+                    (routeMoved || reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue ||
+                     reason == AVAudioSession.RouteChangeReason.noSuitableRouteForCategory.rawValue)) ||
+                    (name == AVAudioSession.interruptionNotification && interruption == AVAudioSession.InterruptionType.began.rawValue) ||
+                    name == AVAudioSession.mediaServicesWereLostNotification ||
+                    name == AVAudioSession.mediaServicesWereResetNotification {
+                    fidelune_output_invalidate_route()
+                }
+                audioWork.async { self?.handle(note, routeMoved: routeMoved) }
+            })
+        }
+    }
+
+    func currentProfile() -> DacCapabilityProfile {
+        let kind = Self.mapPortType(adapter.primaryOutputPortType)
+        let uid = adapter.primaryOutputPortUID ?? ""
+        return DacCapabilityProfile(
+            deviceName: adapter.primaryOutputPortName ?? kind.displayLabel,
+            portType: adapter.primaryOutputPortType?.rawValue ?? "",
+            routeKind: kind, portUID: uid, isUsbDac: kind == .usbAudio,
+            currentSessionSampleRateHz: Int(adapter.sampleRate.rounded()),
+            preferredSampleRateHz: Int(adapter.preferredSampleRate.rounded()),
+            outputChannels: adapter.outputNumberOfChannels,
+            maxOutputChannels: adapter.maximumOutputNumberOfChannels,
+            outputVolume: Double(adapter.outputVolume),
+            ioBufferDurationMs: adapter.ioBufferDuration * 1000,
+            outputLatencyMs: adapter.outputLatency * 1000,
+            probedSupportedRatesHz: (probedRates[uid] ?? []).sorted(),
+            supportsDopCandidate: false, physicalBitDepthReadable: false
+        )
+    }
+
+    func markUserStartedPlayback() { pausedForRouteRemoval = false }
+    func markUserCommandDuringInterruption() { resumeAfterInterruption = false }
+
+    func deactivate() {
+        do { try adapter.setActive(false, options: .notifyOthersOnDeactivation) }
+        catch { logger.log(event: "session-deactivation-failed", category: "session", message: error.localizedDescription) }
+    }
+
+    func negotiateSampleRate(targetHz: Int, forceActivation: Bool = false) -> RateNegotiationResult {
+        let begin = DispatchTime.now().uptimeNanoseconds
+        let initialRoute = adapter.primaryOutputPortUID
+        let usb = adapter.primaryOutputPortType == .usbAudio
+        var phase = "already_matched"
+        var sessionError: String?
+        do {
+            if adapter.category != .playback || adapter.mode != .default || !adapter.categoryOptions.isEmpty {
+                try adapter.setCategory(.playback, mode: .default, options: [])
+            }
+            if forceActivation || Int(adapter.sampleRate.rounded()) != targetHz ||
+                Int(adapter.preferredSampleRate.rounded()) != targetHz {
+                phase = "preferred"
+                try adapter.setPreferredSampleRate(Double(targetHz))
+                try adapter.setActive(true, options: [])
+                if usb && !waitForRate(targetHz, routeUID: initialRoute, timeoutMs: 400) &&
+                    adapter.primaryOutputPortUID == initialRoute {
+                    phase = "session_cycle"
+                    try adapter.setActive(false, options: [])
+                    try adapter.setPreferredSampleRate(Double(targetHz))
+                    try adapter.setActive(true, options: [])
+                    _ = waitForRate(targetHz, routeUID: initialRoute, timeoutMs: 1150)
+                }
+            }
+        } catch {
+            phase = "session_error"
+            sessionError = error.localizedDescription
+        }
+        let actual = Int(adapter.sampleRate.rounded())
+        let matched = sessionError == nil && adapter.primaryOutputPortUID == initialRoute && actual == targetHz
+        if usb, matched, let uid = initialRoute {
+            probedRates[uid, default: []].insert(targetHz)
+        }
+        let result = RateNegotiationResult(
+            requestedHz: targetHz, sessionActualHz: actual, matchedTarget: matched, phaseReached: phase,
+            settleElapsedMs: Int((DispatchTime.now().uptimeNanoseconds - begin) / 1_000_000),
+            sessionError: sessionError
+        )
+        logger.log(event: "dac-rate-negotiation", category: "dac", message: "iOS \(targetHz) → \(actual) Hz",
+                   fields: result.toDictionary().merging(["routeUID": initialRoute ?? ""]) { current, _ in current })
+        return result
+    }
+
+    private func waitForRate(_ rate: Int, routeUID: String?, timeoutMs: Int) -> Bool {
+        let deadline = DispatchTime.now() + .milliseconds(timeoutMs)
+        while adapter.primaryOutputPortUID == routeUID {
+            if Int(adapter.sampleRate.rounded()) == rate { return true }
+            if DispatchTime.now() >= deadline { return false }
+            Thread.sleep(forTimeInterval: 0.025)
+        }
+        return false
+    }
+
+    private func handle(_ note: Notification, routeMoved: Bool) {
+        switch note.name {
+        case AVAudioSession.routeChangeNotification:
+            let profile = currentProfile()
+            let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
+            let changed = previousUID != nil && previousUID != profile.portUID
+            previousUID = profile.portUID
+            logger.log(event: "route-changed", category: "route", message: profile.deviceName,
+                       fields: ["reason": reason, "sessionHz": profile.currentSessionSampleRateHz, "routeUID": profile.portUID])
+            if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue ||
+                reason == AVAudioSession.RouteChangeReason.noSuitableRouteForCategory.rawValue ||
+                ((routeMoved || changed) && (isPlayingProvider?() ?? false)) {
+                fidelune_output_invalidate_route()
+                pausedForRouteRemoval = true
+                resumeAfterInterruption = false
+                delegate?.sessionDidRequestPauseForRouteRemoval(route: profile.routeKind)
+            }
+            delegate?.sessionDidUpdateProfile(profile)
+        case AVAudioSession.interruptionNotification:
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            if raw == AVAudioSession.InterruptionType.began.rawValue {
+                if isInterrupted { return }
+                isInterrupted = true
+                let playing = isPlayingProvider?() ?? false
+                resumeAfterInterruption = playing && !pausedForRouteRemoval
+                logger.log(event: "interruption-began", category: "session", message: "wasPlaying=\(playing)")
+                delegate?.sessionDidBeginInterruption(wasPlaying: playing)
+            } else if raw == AVAudioSession.InterruptionType.ended.rawValue {
+                let options = AVAudioSession.InterruptionOptions(
+                    rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+                )
+                let resume = isInterrupted && resumeAfterInterruption && !pausedForRouteRemoval && options.contains(.shouldResume)
+                isInterrupted = false
+                resumeAfterInterruption = false
+                logger.log(event: "interruption-ended", category: "session", message: "resume=\(resume), options=\(options.rawValue)")
+                if resume { delegate?.sessionShouldResumeAfterInterruption() }
+            }
+        case AVAudioSession.mediaServicesWereLostNotification:
+            resumeAfterInterruption = false
+            delegate?.sessionDidObserveMediaServicesLost()
+        case AVAudioSession.mediaServicesWereResetNotification:
+            isInterrupted = false
+            delegate?.sessionDidObserveMediaServicesReset()
+        default:
+            break
+        }
+    }
+
+    static func mapPortType(_ port: AVAudioSession.Port?) -> OutputRouteKind {
+        switch port {
+        case .builtInSpeaker: return .speaker
+        case .builtInReceiver: return .receiver
+        case .headphones, .headsetMic: return .wiredHeadphones
+        case .usbAudio: return .usbAudio
+        case .bluetoothA2DP: return .bluetoothA2dp
+        case .bluetoothLE: return .bluetoothLe
+        case .bluetoothHFP: return .bluetoothHfp
+        case .airPlay: return .airPlay
+        case .HDMI: return .hdmi
+        case .lineOut: return .lineOut
+        default: return .unknown
+        }
+    }
+}

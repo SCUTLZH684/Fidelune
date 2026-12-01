@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import '../audio/audio_engine_gateway.dart';
+import '../models/audio_models.dart';
+import '../theme/fidelune_theme.dart';
+import '../widgets/signal_path_card.dart';
+
+class DacMonitorScreen extends StatefulWidget {
+  const DacMonitorScreen({
+    super.key,
+    required this.gateway,
+    required this.state,
+  });
+
+  final AudioEngineGateway gateway;
+  final PlaybackStateSnapshot state;
+
+  @override
+  State<DacMonitorScreen> createState() => _DacMonitorScreenState();
+}
+
+class _DacMonitorScreenState extends State<DacMonitorScreen> {
+  static const _probeRates = [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000];
+  DacProbeResult? _lastProbe;
+  List<DacProbeResult> _sweepResults = const [];
+  bool _probing = false;
+
+  Future<void> _probe(int hz) async {
+    setState(() => _probing = true);
+    try {
+      final res = await widget.gateway.probeDacSampleRate(hz);
+      if (mounted) {
+        setState(() => _lastProbe = res);
+      }
+    } finally {
+      if (mounted) setState(() => _probing = false);
+    }
+  }
+
+  Future<void> _runSweep() async {
+    setState(() => _probing = true);
+    try {
+      final res = await widget.gateway.runUsbDacRateSweep();
+      if (mounted) {
+        setState(() => _sweepResults = res);
+      }
+    } finally {
+      if (mounted) setState(() => _probing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dac = widget.state.dacProfile;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        SignalPathCard(snapshot: widget.state.signalPath),
+        const SizedBox(height: 12),
+
+        // DAC Hardware & Session Capability Card
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('当前输出设备与 DAC 能力读数', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                _kv('设备名称', '${dac.deviceName} (${dac.portType})'),
+                _kv('USB DAC 状态', dac.isUsbDac ? '已识别 USB Audio 设备' : '非 USB 设备'),
+                _kv('系统会话采样率', '${formatHz(dac.currentSessionSampleRateHz)} (偏好 ${formatHz(dac.preferredSampleRateHz)})'),
+                _kv('通道与缓冲', '${dac.outputChannels}/${dac.maxOutputChannels} ch · IO ${dac.ioBufferDurationMs.toStringAsFixed(2)} ms · 延迟 ${dac.outputLatencyMs.toStringAsFixed(1)} ms'),
+                _kv('系统输出音量', '${(dac.outputVolume * 100).round()}%${dac.outputVolume >= 0.999 ? ' (满足 DoP 要求)' : ' (未满格，禁止 DoP)'}'),
+                _kv('已实测匹配采样率', dac.probedSupportedRatesHz.isEmpty ? '暂未记录' : dac.probedSupportedRatesHz.map(formatHz).join(', ')),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Automated 8-Rate Sweep & Single-Rate Handshake Probe
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('USB DAC 采样率握手探测', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                const Text(
+                  '自动或单频点向 iOS 请求采样率锁相（无音频信号输出，安全无爆音）。',
+                  style: TextStyle(fontSize: 12, color: FideluneColors.textSecondary),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _probing ? null : _runSweep,
+                    icon: const Icon(Icons.radar_rounded, size: 18),
+                    label: Text(_probing ? '探测中...' : '一键探测 8 档全阶梯 (44.1 → 384 kHz)'),
+                  ),
+                ),
+                if (_sweepResults.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _sweepResults.map((r) {
+                      final color = r.matchedTarget ? FideluneColors.emerald : FideluneColors.coral;
+                      return Chip(
+                        visualDensity: VisualDensity.compact,
+                        side: BorderSide(color: color),
+                        label: Text(
+                          '${formatHz(r.requestedHz)}: ${r.matchedTarget ? '已锁' : formatHz(r.sessionActualHz)}',
+                          style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                const Divider(height: 20),
+                const Text('单频点 DAC 采样率握手探测', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _probeRates.map((hz) {
+                    final supported = dac.probedSupportedRatesHz.contains(hz);
+                    return OutlinedButton(
+                      onPressed: _probing ? null : () => _probe(hz),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          color: supported ? FideluneColors.emerald : FideluneColors.border,
+                        ),
+                      ),
+                      child: Text(formatHz(hz)),
+                    );
+                  }).toList(),
+                ),
+                if (_lastProbe != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    '最近探测: 请求 ${formatHz(_lastProbe!.requestedHz)} → 会话 ${formatHz(_lastProbe!.sessionActualHz)} (${_lastProbe!.matchedTarget ? '匹配' : '未匹配'}, ${_lastProbe!.phaseReached}, ${_lastProbe!.settleElapsedMs} ms)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _lastProbe!.matchedTarget ? FideluneColors.emerald : FideluneColors.amber,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _kv(String k, String v) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 118,
+            child: Text(k, style: const TextStyle(fontSize: 12.5, color: FideluneColors.textSecondary)),
+          ),
+          Expanded(
+            child: Text(v, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+}

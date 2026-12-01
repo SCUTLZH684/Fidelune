@@ -1,0 +1,527 @@
+import AVFoundation
+import Foundation
+import Mpv
+
+final class MpvPlaybackBackend: AudioPlaybackBackend {
+    weak var delegate: AudioPlaybackBackendDelegate?
+    private(set) var isPlaying = false
+    private(set) var currentPositionSeconds = 0.0
+    private(set) var currentDurationSeconds = 0.0
+    private(set) var currentSignalPath = SignalPathSnapshot.idle
+
+    private let session: DacSessionManager
+    private let logger: DiagnosticsSink
+    private var mpv: OpaquePointer?
+    private var generation = 0
+    private var timer: DispatchSourceTimer?
+    private var track: TrackSpec?
+    private var source: FideluneTrackInfo?
+    private var nextTrack: TrackSpec?
+    private var nextSource: FideluneTrackInfo?
+    private var queuedID: Int64?
+    private var activeID: Int64?
+    private var starting = false
+    private var advancing = false
+    private var routeUID: String?
+    private var requestedRate = 0
+    private var requireMatchedRate = false
+    private var rateRecoveryUsed = false
+    private var pauseRequiresRebuild = false
+    private var positionBeforeLoad = 0.0
+    private var allowedEpoch: UInt32 = 0
+    private var lastSilenceCount: UInt32 = 0
+    private var fadeInTicket: UInt32 = 0
+
+    init(sessionManager: DacSessionManager, logger: DiagnosticsSink) {
+        session = sessionManager
+        self.logger = logger
+    }
+
+    func initialize() -> Bool {
+        session.observe()
+        return Self.makePlayer(options: ["ao": "audiounit", "audio-stream-silence": "yes"]) {
+            mpv_terminate_destroy($0)
+        }
+    }
+
+    func startPlayback(track: TrackSpec, nextCompatibleTrack: TrackSpec?, startPositionSeconds: Double, dsdMode: DsdOutputMode) {
+        quiesce()
+        closePlayer()
+        self.track = track
+        source = nil
+        currentSignalPath = .idle
+        currentDurationSeconds = 0
+        currentPositionSeconds = startPositionSeconds.isFinite ? max(0, startPositionSeconds) : 0
+        nextTrack = nextCompatibleTrack
+        rateRecoveryUsed = false
+        pauseRequiresRebuild = true
+
+        // Never load a requested carrier into an mpv playlist, even on a USB route.
+        if Self.isBlockedCarrier(track) || (dsdMode == .dop && Self.isDsd(track)) {
+            fail(track, "dop_disabled", "本版本禁止 DoP 输出。DSF/DFF 可通过 PCM 模式播放。")
+            return
+        }
+        guard let info = Self.probe(track) else {
+            fail(track, "decode_probe", "无法读取受支持的音频流：\(track.fileName)")
+            return
+        }
+        if dsdMode == .dop && info.dsd != 0 {
+            fail(track, "dop_disabled", "本版本禁止 DoP 输出。")
+            return
+        }
+        source = info
+        currentDurationSeconds = info.duration
+        openCurrent(at: currentPositionSeconds, forceActivation: true)
+    }
+
+    private func openCurrent(at position: Double, forceActivation: Bool) {
+        guard let track, let info = source else { return }
+        guard !session.isInterrupted else {
+            delegate?.backendDidPause(positionSeconds: position)
+            return
+        }
+        let initial = session.currentProfile()
+        let epoch = fidelune_output_route_epoch()
+        requestedRate = info.dsd != 0 ? min(Int(info.rate), 176400) : Int(info.rate)
+        requireMatchedRate = initial.routeKind.isWiredDacCapable
+        let result = session.negotiateSampleRate(targetHz: requestedRate, forceActivation: forceActivation)
+        let verified = session.currentProfile()
+        guard fidelune_output_route_epoch() == epoch, initial.portUID == verified.portUID,
+              !verified.portUID.isEmpty,
+              result.sessionError == nil, !requireMatchedRate || result.matchedTarget else {
+            closePlayer()
+            currentPositionSeconds = position
+            pauseRequiresRebuild = true
+            currentSignalPath = makeSignalPath(info)
+            delegate?.backendDidUpdateSignalPath(currentSignalPath)
+            delegate?.backendDidPause(positionSeconds: position)
+            logger.log(event: "output-locked-muted", category: "safety",
+                       message: "输出未放行。核对路由后点继续。", fields: result.toDictionary())
+            return
+        }
+
+        if requireMatchedRate && result.phaseReached != "already_matched" {
+            // DAC relays may settle after iOS reports the new clock. No samples are sent during this wait.
+            Thread.sleep(forTimeInterval: 0.08)
+        }
+        guard fidelune_output_route_epoch() == epoch,
+              verified.portUID == session.adapter.primaryOutputPortUID,
+              !requireMatchedRate || Int(session.adapter.sampleRate.rounded()) == requestedRate else {
+            delegate?.backendDidPause(positionSeconds: position)
+            return
+        }
+        let sampleFormat = info.floating != 0 ? (info.bits > 32 ? "double" : "float") :
+            (info.bits > 0 && info.bits <= 16 ? "s16" : info.bits > 16 ? "s32" : "float")
+        var options = [
+            "ao": "audiounit",
+            "audio-stream-silence": "yes",
+            "audio-format": sampleFormat,
+            "audio-channels": "auto",
+            "prefetch-playlist": "yes",
+            "gapless-audio": "no",
+            "pause": "yes",
+        ]
+        if info.dsd != 0 {
+            options["audio-samplerate"] = String(requestedRate)
+        }
+        let ready = Self.makePlayer(options: options) { mpv in self.mpv = mpv }
+        guard ready, let mpv else {
+            fail(track, "mpv_init", "libmpv 初始化失败。")
+            return
+        }
+        routeUID = verified.portUID
+        allowedEpoch = epoch
+        positionBeforeLoad = position
+        starting = true
+        pauseRequiresRebuild = false
+        lastSilenceCount = fidelune_output_unexpected_silence_count()
+        _ = fidelune_output_request(FIDELUNE_MUTE)
+        fidelune_output_allow_route(epoch)
+        var command = ["loadfile", track.filePath, "replace"]
+        if position > 0 {
+            command.append("start=" + String(format: "%.9f", locale: Locale(identifier: "en_US_POSIX"), position))
+        }
+        // Keep startup armed before libmpv can render. Same-spec playlist entries never re-arm this gate.
+        fadeInTicket = fidelune_output_request(FIDELUNE_FADE_IN)
+        let opened = Self.command(mpv, command)
+        guard opened else { fail(track, "mpv_load", "无法加载 \(track.fileName)"); return }
+        activeID = Self.integer(mpv, "playlist/0/id")
+        queueNext()
+        guard Self.set(mpv, "pause", "no") else {
+            fail(track, "mpv_load", "无法启动 \(track.fileName)")
+            return
+        }
+        mpv_set_wakeup_callback(mpv, { raw in
+            guard let raw else { return }
+            let backend = Unmanaged<MpvPlaybackBackend>.fromOpaque(raw).takeUnretainedValue()
+            audioWork.async { backend.readEvents() }
+        }, Unmanaged.passUnretained(self).toOpaque())
+        startTimer()
+        logger.log(event: "pcm-output-armed", category: "playback", message: track.fileName,
+                   fields: ["rampMs": 8, "sourceRate": info.rate, "routeUID": verified.portUID])
+    }
+
+    func updateQueuedNextTrack(_ next: TrackSpec?) {
+        if nextTrack == next && (queuedID != nil || nextSource == nil) { return }
+        if let mpv, let id = queuedID, let index = playlistIndex(of: id, mpv: mpv) {
+            guard Self.integer(mpv, "playlist-pos") != Int64(index) else { return }
+            _ = Self.command(mpv, ["playlist-remove", String(index)])
+        }
+        queuedID = nil
+        nextSource = nil
+        nextTrack = next
+        if mpv != nil { queueNext() }
+    }
+
+    private func queueNext() {
+        guard let mpv, let source, let nextTrack, !Self.isBlockedCarrier(nextTrack),
+              let candidate = Self.probe(nextTrack), Self.gaplessCompatible(source, candidate) else {
+            fidelune_output_allow_gapless(0)
+            if let mpv { Self.set(mpv, "gapless-audio", "no") }
+            return
+        }
+        let count = Self.integer(mpv, "playlist-count") ?? 0
+        guard Self.command(mpv, ["loadfile", nextTrack.filePath, "append"]),
+              let id = Self.integer(mpv, "playlist/\(count)/id") else {
+            fidelune_output_allow_gapless(0)
+            return
+        }
+        nextSource = candidate
+        queuedID = id
+        Self.set(mpv, "gapless-audio", "weak")
+        fidelune_output_allow_gapless(1)
+    }
+
+    func pause(immediate: Bool = false) {
+        guard let mpv else {
+            if track != nil { delegate?.backendDidPause(positionSeconds: currentPositionSeconds) }
+            return
+        }
+        if immediate {
+            _ = fidelune_output_request(FIDELUNE_MUTE)
+            if !starting { currentPositionSeconds = position(mpv) }
+            closePlayer()
+            pauseRequiresRebuild = true
+        } else {
+            quiesce()
+            _ = Self.set(mpv, "pause", "yes")
+            if !starting { currentPositionSeconds = position(mpv) }
+            isPlaying = false
+            starting = false
+        }
+        delegate?.backendDidPause(positionSeconds: currentPositionSeconds)
+    }
+
+    func resume() {
+        guard track != nil, source != nil, !session.isInterrupted else { return }
+        if let mpv, !pauseRequiresRebuild, routeUID == session.adapter.primaryOutputPortUID,
+           allowedEpoch == fidelune_output_route_epoch(),
+           !requireMatchedRate || Int(session.adapter.sampleRate.rounded()) == requestedRate {
+            fadeInTicket = fidelune_output_request(FIDELUNE_FADE_IN)
+            if Self.set(mpv, "pause", "no"), let track {
+                isPlaying = true
+                delegate?.backendDidStartPlaying(track: track, signalPath: currentSignalPath)
+                return
+            }
+        }
+        closePlayer()
+        rateRecoveryUsed = false
+        openCurrent(at: currentPositionSeconds, forceActivation: true)
+    }
+
+    func stop(reason: String?) {
+        quiesce()
+        closePlayer()
+        track = nil
+        source = nil
+        currentSignalPath = .idle
+        currentPositionSeconds = 0
+        currentDurationSeconds = 0
+        session.deactivate()
+        delegate?.backendDidStop(reason: reason)
+    }
+
+    func seek(to seconds: Double, playing: Bool) {
+        guard seconds.isFinite, let source, track != nil else { return }
+        let target = max(0, min(seconds, currentDurationSeconds > 0 ? max(0, currentDurationSeconds - 0.04) : seconds))
+        quiesce()
+        closePlayer()
+        self.source = source
+        currentPositionSeconds = target
+        pauseRequiresRebuild = true
+        if playing {
+            openCurrent(at: target, forceActivation: false)
+        } else {
+            delegate?.backendDidPause(positionSeconds: target)
+        }
+    }
+
+    private func quiesce() {
+        guard isPlaying || starting else { return }
+        let ticket = fidelune_output_request(FIDELUNE_FADE_OUT)
+        let deadline = DispatchTime.now() + .milliseconds(75)
+        while fidelune_output_acknowledged(ticket) == 0 &&
+            allowedEpoch == fidelune_output_route_epoch() && DispatchTime.now() < deadline {
+            Thread.sleep(forTimeInterval: 0.002)
+        }
+        let rendered = fidelune_output_acknowledged(ticket) != 0
+        if rendered {
+            let drain = session.adapter.outputLatency + session.adapter.ioBufferDuration
+            Thread.sleep(forTimeInterval: max(0, min(0.25, drain)))
+        }
+        _ = fidelune_output_request(FIDELUNE_MUTE)
+        logger.log(event: "pcm-transition-drain", category: "playback", message: "已静音",
+                   fields: ["rampMs": 8, "renderAck": rendered, "ioBufferMs": session.adapter.ioBufferDuration * 1000,
+                            "outputLatencyMs": session.adapter.outputLatency * 1000])
+    }
+
+    private func closePlayer() {
+        generation += 1
+        timer?.cancel()
+        timer = nil
+        _ = fidelune_output_request(FIDELUNE_MUTE)
+        fidelune_output_allow_gapless(0)
+        if let mpv {
+            mpv_set_wakeup_callback(mpv, nil, nil)
+            mpv_terminate_destroy(mpv)
+            self.mpv = nil
+        }
+        isPlaying = false
+        starting = false
+        advancing = false
+        activeID = nil
+        queuedID = nil
+        nextSource = nil
+    }
+
+    private func readEvents() {
+        guard let mpv else { return }
+        let activeGeneration = generation
+        while generation == activeGeneration, let item = mpv_wait_event(mpv, 0)?.pointee {
+            switch item.event_id {
+            case MPV_EVENT_NONE:
+                return
+            case MPV_EVENT_START_FILE:
+                guard let data = item.data?.assumingMemoryBound(to: mpv_event_start_file.self).pointee else { continue }
+                if data.playlist_entry_id == queuedID, let queued = nextTrack, let info = nextSource {
+                    track = queued
+                    source = info
+                    activeID = queuedID
+                    queuedID = nil
+                    nextTrack = nil
+                    nextSource = nil
+                    advancing = true
+                    currentPositionSeconds = 0
+                    currentDurationSeconds = info.duration
+                } else if activeID == nil {
+                    activeID = data.playlist_entry_id
+                }
+            case MPV_EVENT_PLAYBACK_RESTART:
+                guard let track, let info = source, starting || advancing else { continue }
+                guard Self.string(mpv, "current-ao") == "audiounit",
+                      allowedEpoch == fidelune_output_route_epoch() else {
+                    closePlayer()
+                    pauseRequiresRebuild = true
+                    delegate?.backendDidPause(positionSeconds: currentPositionSeconds)
+                    return
+                }
+                isPlaying = true
+                starting = false
+                currentSignalPath = makeSignalPath(info)
+                if advancing {
+                    advancing = false
+                    logger.log(event: "gapless-playlist-handoff", category: "playback", message: track.fileName,
+                               fields: ["unexpectedSilenceSinceStart": fidelune_output_unexpected_silence_count() - lastSilenceCount])
+                    delegate?.backendDidAdvanceGaplessly(to: track, signalPath: currentSignalPath)
+                } else {
+                    delegate?.backendDidStartPlaying(track: track, signalPath: currentSignalPath)
+                }
+            case MPV_EVENT_END_FILE:
+                guard let data = item.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee,
+                      let track, activeID == data.playlist_entry_id else { continue }
+                if data.reason == MPV_END_FILE_REASON_EOF {
+                    if queuedID != nil { continue }
+                    // Libmpv has delivered the entry's buffered frames. Keep the session active for the next rate.
+                    let drain = session.adapter.outputLatency + session.adapter.ioBufferDuration
+                    Thread.sleep(forTimeInterval: max(0, min(0.25, drain)))
+                    closePlayer()
+                    delegate?.backendDidCompleteTrack(track: track)
+                } else if data.reason == MPV_END_FILE_REASON_ERROR {
+                    let reason = String(cString: mpv_error_string(data.error))
+                    fail(track, "mpv_decode", reason)
+                } else if data.reason == MPV_END_FILE_REASON_REDIRECT {
+                    fail(track, "mpv_redirect", "拒绝将曲目重定向为列表或其他文件。")
+                }
+            case MPV_EVENT_QUEUE_OVERFLOW:
+                if let track { fail(track, "mpv_event_overflow", "播放事件溢出，已停止该曲目。") }
+            default:
+                break
+            }
+        }
+    }
+
+    private func startTimer() {
+        let timer = DispatchSource.makeTimerSource(queue: audioWork)
+        timer.schedule(deadline: .now() + .milliseconds(200), repeating: .milliseconds(200), leeway: .milliseconds(20))
+        timer.setEventHandler { [weak self] in self?.updateProgress() }
+        self.timer = timer
+        timer.resume()
+    }
+
+    private func updateProgress() {
+        guard let mpv, (isPlaying || starting), let track, let source else { return }
+        let profile = session.currentProfile()
+        if profile.portUID != routeUID || allowedEpoch != fidelune_output_route_epoch() {
+            pause(immediate: true)
+            return
+        }
+        if requireMatchedRate && profile.currentSessionSampleRateHz != requestedRate {
+            let seconds = position(mpv)
+            fidelune_output_invalidate_route()
+            closePlayer()
+            pauseRequiresRebuild = true
+            currentPositionSeconds = seconds
+            logger.log(event: "dac-unexpected-rate-drop", category: "dac", message: track.fileName,
+                       fields: ["expectedHz": requestedRate, "actualHz": profile.currentSessionSampleRateHz])
+            if rateRecoveryUsed {
+                currentSignalPath = makeSignalPath(source)
+                delegate?.backendDidUpdateSignalPath(currentSignalPath)
+                delegate?.backendDidPause(positionSeconds: seconds)
+            } else {
+                rateRecoveryUsed = true
+                openCurrent(at: seconds, forceActivation: true)
+            }
+            return
+        }
+        guard isPlaying else { return }
+        currentPositionSeconds = position(mpv)
+        currentDurationSeconds = Self.double(mpv, "duration") ?? source.duration
+        let fresh = makeSignalPath(source)
+        if fresh != currentSignalPath {
+            currentSignalPath = fresh
+            delegate?.backendDidUpdateSignalPath(fresh)
+        }
+        delegate?.backendDidUpdatePosition(seconds: currentPositionSeconds, durationSeconds: currentDurationSeconds)
+    }
+
+    private func makeSignalPath(_ info: FideluneTrackInfo) -> SignalPathSnapshot {
+        let profile = session.currentProfile()
+        let rate = mpv.flatMap { Self.integer($0, "audio-out-params/samplerate") }.map(Int.init) ?? 0
+        let channels = mpv.flatMap { Self.integer($0, "audio-out-params/channel-count") }.map(Int.init) ?? 0
+        let format = mpv.flatMap { Self.string($0, "audio-out-params/format") } ?? "-"
+        let rateDiffers = rate > 0 && profile.currentSessionSampleRateHz != rate
+        let transitioning = isPlaying && fidelune_output_acknowledged(fadeInTicket) == 0
+        let sourceCodec = withUnsafeBytes(of: info.codec) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let summary: String
+        if rate == 0 { summary = "已暂停。请核对音频路由及采样率，再继续。" }
+        else if info.dsd != 0 { summary = "DSD 解码为 PCM · DoP 禁用" }
+        else if rateDiffers { summary = "引擎与 iOS 设备采样率不同" }
+        else if transitioning { summary = "播放过渡中" }
+        else { summary = "引擎与会话采样率一致" }
+        let silenceCount = fidelune_output_unexpected_silence_count() - lastSilenceCount
+        return SignalPathSnapshot(
+            sourceCodec: sourceCodec, sourceSampleRateHz: Int(info.rate), sourceValidBits: info.dsd != 0 ? 1 : Int(info.bits),
+            sourceChannels: Int(info.channels), sourceIsDsd: info.dsd != 0,
+            sourceDsdRateHz: info.dsd != 0 ? Int(info.rate) * 8 : 0,
+            enginePipelineMode: "libmpv · AudioUnit", engineOutputSampleRateHz: rate, engineOutputChannels: channels,
+            engineFloatPrecision: format, engineVolumeGain: transitioning ? nil : rate > 0 ? 1 : nil,
+            mixerFlags: "同规格预排队欠载检查：\(silenceCount)",
+            gaplessNextTrackQueued: queuedID != nil, gaplessNextTrackName: queuedID != nil ? nextTrack?.fileName : nil,
+            sessionCategory: session.adapter.category.rawValue, sessionMode: session.adapter.mode.rawValue,
+            sessionRequestedRateHz: requestedRate, sessionActualRateHz: profile.currentSessionSampleRateHz,
+            routeKind: profile.routeKind, routeName: profile.deviceName, outputVolume: profile.outputVolume,
+            resampledBySystem: rateDiffers,
+            bitPerfectCandidate: false, dopActive: false,
+            hardwareDisplayUnverifiedNote: "DAC 面板可核对采样率或模式。实际数字样值需要独立采集。",
+            statusSummary: summary
+        )
+    }
+
+    private func position(_ mpv: OpaquePointer) -> Double {
+        max(0, Self.double(mpv, "time-pos") ?? positionBeforeLoad)
+    }
+
+    private func playlistIndex(of id: Int64, mpv: OpaquePointer) -> Int? {
+        let count = Int(Self.integer(mpv, "playlist-count") ?? 0)
+        return (0..<count).first { Self.integer(mpv, "playlist/\($0)/id") == id }
+    }
+
+    private func fail(_ track: TrackSpec, _ code: String, _ message: String) {
+        closePlayer()
+        currentSignalPath = .idle
+        delegate?.backendDidFailTrack(track: track, code: code, message: message)
+    }
+
+    static func isBlockedCarrier(_ track: TrackSpec) -> Bool {
+        track.isPrePackagedDopWav || track.fileName.lowercased().contains("dop") &&
+            ["wav", "wave", "aif", "aiff"].contains(URL(fileURLWithPath: track.fileName).pathExtension.lowercased())
+    }
+
+    static func isDsd(_ track: TrackSpec) -> Bool {
+        ["dsf", "dff"].contains(URL(fileURLWithPath: track.fileName).pathExtension.lowercased())
+    }
+
+    static func probe(_ track: TrackSpec) -> FideluneTrackInfo? {
+        guard track.filePath.hasPrefix("/"), !isBlockedCarrier(track) else { return nil }
+        var info = FideluneTrackInfo()
+        return fidelune_probe_track(track.filePath, &info) == 0 ? info : nil
+    }
+
+    static func gaplessCompatible(_ a: FideluneTrackInfo, _ b: FideluneTrackInfo) -> Bool {
+        a.dsd == 0 && b.dsd == 0 && a.rate == b.rate &&
+            a.channels == b.channels && a.layout != 0 && a.layout == b.layout &&
+            a.bits == b.bits && a.floating == b.floating
+    }
+
+    @discardableResult
+    static func makePlayer(options: [String: String], body: (OpaquePointer) -> Void) -> Bool {
+        guard let player = mpv_create() else { return false }
+        let base = [
+            "config": "no", "idle": "yes", "video": "no", "audio-file-auto": "no", "load-scripts": "no",
+            "load-unsafe-playlists": "no", "demuxer": "lavf", "audio-display": "no", "audio-buffer": "0.25",
+            "replaygain": "no", "volume": "100", "audio-spdif": "", "hr-seek": "yes",
+        ]
+        for (name, value) in base.merging(options, uniquingKeysWith: { _, value in value }) {
+            if mpv_set_option_string(player, name, value) < 0 {
+                mpv_terminate_destroy(player)
+                return false
+            }
+        }
+        guard mpv_initialize(player) >= 0 else {
+            mpv_terminate_destroy(player)
+            return false
+        }
+        body(player)
+        return true
+    }
+
+    @discardableResult
+    static func command(_ player: OpaquePointer, _ arguments: [String]) -> Bool {
+        let words = arguments.map { strdup($0) }
+        defer { words.forEach { free($0) } }
+        var pointers = words.map { $0.map { UnsafePointer($0) } }
+        pointers.append(nil)
+        return pointers.withUnsafeMutableBufferPointer { mpv_command(player, $0.baseAddress) >= 0 }
+    }
+
+    @discardableResult
+    static func set(_ player: OpaquePointer, _ name: String, _ value: String) -> Bool {
+        mpv_set_property_string(player, name, value) >= 0
+    }
+
+    static func string(_ player: OpaquePointer, _ name: String) -> String? {
+        guard let value = mpv_get_property_string(player, name) else { return nil }
+        defer { mpv_free(value) }
+        return String(cString: value)
+    }
+
+    static func integer(_ player: OpaquePointer, _ name: String) -> Int64? {
+        var value: Int64 = 0
+        return mpv_get_property(player, name, MPV_FORMAT_INT64, &value) >= 0 ? value : nil
+    }
+
+    static func double(_ player: OpaquePointer, _ name: String) -> Double? {
+        var value: Double = 0
+        return mpv_get_property(player, name, MPV_FORMAT_DOUBLE, &value) >= 0 && value.isFinite ? value : nil
+    }
+}

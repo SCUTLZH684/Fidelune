@@ -1,217 +1,354 @@
-import AVFoundation
 import Flutter
-import MediaPlayer
-import os
 import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  private let log = Logger(subsystem: "io.github.scutlzh684.fideluneP1t2", category: "audio")
-  private let session = AVAudioSession.sharedInstance()
-  private var bridge: FlutterMethodChannel?
-  private var evidence: FileHandle?
-  private var hasTrack = false
-
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    let channel = FlutterMethodChannel(
-      name: "fidelune/p1t2", binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    private let logger = DiagnosticsLogger.shared
+    private lazy var sessionManager = DacSessionManager(logger: logger)
+    private lazy var mpvEngine = MpvPlaybackBackend(sessionManager: sessionManager, logger: logger)
+    private lazy var nowPlaying = NowPlayingAndRemoteController(logger: logger)
+    private lazy var coordinator = PlaybackQueueCoordinator(
+        backend: mpvEngine,
+        sessionManager: sessionManager,
+        nowPlaying: nowPlaying,
+        logger: logger
     )
-    bridge = channel
-    channel.setMethodCallHandler { [weak self] call, reply in
-      guard let self else {
-        reply(FlutterMethodNotImplemented)
-        return
-      }
-      self.handle(call, reply: reply)
-    }
-    let center = NotificationCenter.default
-    center.addObserver(self, selector: #selector(routeChanged(_:)),
-                       name: AVAudioSession.routeChangeNotification, object: session)
-    center.addObserver(self, selector: #selector(interrupted(_:)),
-                       name: AVAudioSession.interruptionNotification, object: session)
-    center.addObserver(self, selector: #selector(servicesReset(_:)),
-                       name: AVAudioSession.mediaServicesWereResetNotification, object: session)
-    registerRemoteCommands()
-  }
+    private lazy var selfTestRunner = MpvFixtureVerifier(logger: logger)
 
-  private func handle(_ call: FlutterMethodCall, reply: FlutterResult) {
-    let args = call.arguments as? [String: Any] ?? [:]
-    do {
-      switch call.method {
-      case "assetDirectory":
-        let files = FileManager.default
-        let dir = try files.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-          .appendingPathComponent("p1t2", isDirectory: true)
-        try files.createDirectory(at: dir, withIntermediateDirectories: true)
-        let documents = try files.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let path = documents.appendingPathComponent("p1t2-evidence.jsonl")
-        if !files.fileExists(atPath: path.path) {
-          try Data().write(to: path)
-        }
-        let file = try FileHandle(forWritingTo: path)
-        try file.seekToEnd()
-        evidence = file
-        record(["event": "launch", "build": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?",
-                "ios": UIDevice.current.systemVersion, "memoryBytes": memoryBytes()])
-        reply(dir.path)
-      case "record":
-        let sample = args["includeSession"] as? Bool == true ? snapshot() : [:]
-        var row = args
-        if !sample.isEmpty { row["session"] = sample }
-        if args["event"] as? String == "heartbeat" { row["memoryBytes"] = memoryBytes() }
-        record(row)
-        reply(sample)
-      case "capturePath":
-        guard let name = call.arguments as? String, ["p1t2-pcm24.wav", "p1t2-gap.wav"].contains(name) else {
-          reply(FlutterMethodNotImplemented)
-          return
-        }
-        let documents = try FileManager.default.url(
-          for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+    private static let verificationWork = DispatchQueue(label: "fidelune.libmpv.verification", qos: .utility)
+    private var eventSink: FlutterEventSink?
+    private var fixturesDirectoryURL: URL?
+
+    func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+        GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+        _ = logger.prepareStorage()
+        logger.log(
+            event: "app-launch",
+            category: "lifecycle",
+            message: "Implicit Flutter engine initialized (build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?"))",
+            fields: [
+                "build": "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?")",
+                "ios": UIDevice.current.systemVersion,
+            ]
         )
-        reply(documents.appendingPathComponent(name).path)
-      case "nowPlaying":
-        updateNowPlaying(args)
-        reply(nil)
-      case "reactivate":
-        try session.setActive(true)
-        record(["event": "session-reactivated", "session": snapshot()])
-        reply(nil)
-      case "preferUsbRate":
-        guard let requestedHz = (args["hz"] as? NSNumber)?.doubleValue,
-              session.currentRoute.outputs.contains(where: { $0.portType == .usbAudio }) else {
-          record(["event": "session-rate-request-unavailable", "session": snapshot()])
-          reply(FlutterError(code: "usb_audio_required", message: "请先连接 USB DAC", details: nil))
-          return
+
+        let messenger = engineBridge.applicationRegistrar.messenger()
+        let method = FlutterMethodChannel(name: "fidelune/mpv_audio", binaryMessenger: messenger)
+        method.setMethodCallHandler { [weak self] call, result in
+            guard let self else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            audioWork.async {
+                self.handleMethodCall(call) { value in DispatchQueue.main.async { result(value) } }
+            }
         }
-        try session.setCategory(.playback, mode: .moviePlayback, options: [])
-        try session.setPreferredSampleRate(requestedHz)
-        record(["event": "session-rate-request", "requestedHz": requestedHz, "session": snapshot()])
-        reply(nil)
-      default:
-        reply(FlutterMethodNotImplemented)
-      }
-    } catch {
-      record(["event": "native-error", "method": call.method,
-              "domain": (error as NSError).domain, "code": (error as NSError).code])
-      reply(FlutterError(code: "p1t2_native", message: (error as NSError).domain, details: (error as NSError).code))
+
+        let events = FlutterEventChannel(name: "fidelune/mpv_events", binaryMessenger: messenger)
+        events.setStreamHandler(self)
+
+        audioWork.async { [weak self] in
+            guard let self else { return }
+            self.coordinator.listener = self
+        }
     }
-  }
 
-  private func snapshot() -> [String: Any] {
-    [
-      "category": session.category.rawValue,
-      "categoryOptions": session.categoryOptions.rawValue,
-      "mode": session.mode.rawValue,
-      "preferredRateHz": session.preferredSampleRate,
-      "sampleRateHz": session.sampleRate,
-      "outputChannels": session.outputNumberOfChannels,
-      "maxOutputChannels": session.maximumOutputNumberOfChannels,
-      "ioBufferSeconds": session.ioBufferDuration,
-      "outputLatencySeconds": session.outputLatency,
-      "route": session.currentRoute.outputs.map { $0.portType.rawValue },
-      "volume": session.outputVolume,
-    ]
-  }
+    private func handleMethodCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        let args = call.arguments as? [String: Any] ?? [:]
+        switch call.method {
+        case "initialize":
+            let fixturesURL = stageBundledFixtures()
+            fixturesDirectoryURL = fixturesURL
+            let initialized = coordinator.initializeEngine()
+            result([
+                "initialized": initialized && fixturesURL != nil,
+                "bundledTracks": loadBundledTracks(fixturesURL: fixturesURL),
+                "userTracks": scanUserMusicTracks(),
+                "state": coordinator.statePayload(),
+            ])
 
-  private func record(_ data: [String: Any]) {
-    var row = data
-    row["unixTime"] = Date().timeIntervalSince1970
-    row["uptimeSeconds"] = ProcessInfo.processInfo.systemUptime
-    do {
-      var line = try JSONSerialization.data(withJSONObject: row, options: [.sortedKeys])
-      line.append(0x0a)
-      try evidence?.write(contentsOf: line)
-      let text = String(decoding: line.dropLast(), as: UTF8.self)
-      log.notice("FIDELUNE_P1T2 \(text, privacy: .public)")
-    } catch {
-      log.error("FIDELUNE_P1T2 evidence write failed")
+        case "runAutomatedSelfTests", "exportPcmCaptures":
+            guard let directory = fixturesDirectoryURL else {
+                result(FlutterError(code: "no_fixtures", message: "未找到测试音源目录", details: nil))
+                return
+            }
+            let verifier = selfTestRunner
+            Self.verificationWork.async {
+                if call.method == "runAutomatedSelfTests" {
+                    result(verifier.runAll(fixturesDirectory: directory))
+                } else {
+                    result(verifier.exportPcmCaptureWavs(fixturesDirectory: directory))
+                }
+            }
+
+        case "playQueue":
+            let rawTracks = args["tracks"] as? [[String: Any]] ?? []
+            let tracks = rawTracks.compactMap { TrackSpec(dictionary: $0) }
+            guard tracks.count == rawTracks.count, tracks.allSatisfy(isLocalLibraryTrack) else {
+                result(FlutterError(code: "invalid_track_path", message: "请选择应用音源或 Music 目录内的本地文件。", details: nil))
+                return
+            }
+            let startIndex = args["startIndex"] as? Int ?? 0
+            let startPos = args["startPositionSeconds"] as? Double ?? 0
+            let dsdOverride = (args["dsdMode"] as? String).flatMap { DsdOutputMode(rawValue: $0) }
+            coordinator.playQueue(
+                tracks: tracks,
+                startIndex: startIndex,
+                startPositionSeconds: startPos,
+                dsdModeOverride: dsdOverride
+            )
+            result(coordinator.statePayload())
+
+        case "play":
+            coordinator.play()
+            result(nil)
+
+        case "pause":
+            coordinator.pause()
+            result(nil)
+
+        case "togglePlayPause":
+            coordinator.togglePlayPause()
+            result(nil)
+
+        case "stop":
+            coordinator.stop(reason: "user_stop")
+            result(nil)
+
+        case "next":
+            coordinator.next(manual: true)
+            result(nil)
+
+        case "previous":
+            coordinator.previous()
+            result(nil)
+
+        case "seek":
+            let sec = (args["seconds"] as? NSNumber)?.doubleValue ?? 0
+            coordinator.seek(to: sec)
+            result(nil)
+
+        case "setPlaybackMode":
+            if let raw = args["mode"] as? String, let mode = PlaybackMode(rawValue: raw) {
+                coordinator.setPlaybackMode(mode)
+            }
+            result(nil)
+
+        case "setDsdMode":
+            if let raw = args["mode"] as? String, let mode = DsdOutputMode(rawValue: raw) {
+                coordinator.setDsdMode(mode)
+            }
+            result(nil)
+
+        case "probeDacSampleRate":
+            let hz = args["hz"] as? Int ?? 48000
+            result(coordinator.probeDacRate(hz)?.toDictionary())
+
+        case "runUsbDacRateSweep":
+            result(coordinator.runUsbDacRateSweep().map { $0.toDictionary() })
+
+        case "getState":
+            result(coordinator.statePayload())
+
+        case "scanUserMusicFolder":
+            result(scanUserMusicTracks())
+
+        case "getRecentLogs":
+            let limit = args["limit"] as? Int ?? 200
+            result(logger.recentEvents(limit: limit))
+
+        case "exportReportAndShare":
+            let md = args["markdown"] as? String ?? ""
+            let json = args["json"] as? String ?? "{}"
+            guard let exportedURL = logger.exportBundle(reportMarkdown: md, reportJson: json) else {
+                result(FlutterError(code: "export_failed", message: "导出验收报告失败", details: nil))
+                return
+            }
+            let folder = exportedURL.deletingLastPathComponent()
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [exportedURL]
+            presentShareSheet(for: files)
+            result(folder.path)
+
+        case "saveAcceptanceState":
+            let json = args["json"] as? String ?? "{}"
+            result(writeAcceptanceState(json: json))
+
+        case "loadAcceptanceState":
+            result(readAcceptanceState())
+
+        default:
+            result(FlutterMethodNotImplemented)
+        }
     }
-  }
 
-  private func memoryBytes() -> UInt64 {
-    var info = task_vm_info_data_t()
-    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
-    let status = withUnsafeMutablePointer(to: &info) {
-      $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-        task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
-      }
+    // MARK: - Fixtures & Local Library Helpers
+
+    private func isLocalLibraryTrack(_ track: TrackSpec) -> Bool {
+        let fm = FileManager.default
+        let url = URL(fileURLWithPath: track.filePath).resolvingSymlinksInPath().standardizedFileURL
+        let docs = try? fm.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+        let roots = [docs?.appendingPathComponent("Music"), fixturesDirectoryURL].compactMap { $0 }
+        return roots.contains { url.path.hasPrefix($0.resolvingSymlinksInPath().standardizedFileURL.path + "/") } &&
+            url.lastPathComponent == track.fileName
     }
-    return status == KERN_SUCCESS ? info.phys_footprint : 0
-  }
 
-  private func updateNowPlaying(_ args: [String: Any]) {
-    let title = args["track"] as? String ?? ""
-    hasTrack = !title.isEmpty
-    let center = MPNowPlayingInfoCenter.default()
-    guard hasTrack else {
-      center.nowPlayingInfo = nil
-      return
+    private func stageBundledFixtures() -> URL? {
+        let fm = FileManager.default
+        guard let cacheBase = try? fm.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else {
+            return nil
+        }
+        let targetDir = cacheBase.appendingPathComponent("fidelune-fixtures", isDirectory: true)
+        try? fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
+
+        // Locate flutter_assets/fixtures inside App.framework or main bundle
+        let candidateDirs = [
+            Bundle.main.bundleURL.appendingPathComponent("Frameworks/App.framework/flutter_assets/fixtures"),
+            Bundle.main.bundleURL.appendingPathComponent("flutter_assets/fixtures"),
+        ]
+        guard let sourceDir = candidateDirs.first(where: { fm.fileExists(atPath: $0.appendingPathComponent("manifest.json").path) }) else {
+            return nil
+        }
+
+        let sourceManifest = sourceDir.appendingPathComponent("manifest.json")
+        let destManifest = targetDir.appendingPathComponent("manifest.json")
+        let sameManifest = (try? Data(contentsOf: sourceManifest)) == (try? Data(contentsOf: destManifest))
+
+        if !sameManifest, let items = try? fm.contentsOfDirectory(at: sourceDir, includingPropertiesForKeys: nil) {
+            for item in items {
+                let dst = targetDir.appendingPathComponent(item.lastPathComponent)
+                try? fm.removeItem(at: dst)
+                try? fm.copyItem(at: item, to: dst)
+            }
+        }
+        return targetDir
     }
-    center.nowPlayingInfo = [
-      MPMediaItemPropertyTitle: title,
-      MPMediaItemPropertyArtist: "Fidelune P1-T2",
-      MPMediaItemPropertyPlaybackDuration: args["duration"] ?? 0,
-      MPNowPlayingInfoPropertyElapsedPlaybackTime: args["position"] ?? 0,
-      MPNowPlayingInfoPropertyPlaybackRate: args["playing"] as? Bool == true ? 1.0 : 0.0,
-      MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
-    ]
-  }
 
-  private func registerRemoteCommands() {
-    let center = MPRemoteCommandCenter.shared()
-    func bind(_ remote: MPRemoteCommand, _ name: String) {
-      remote.isEnabled = true
-      remote.addTarget { [weak self] event in
-        let seconds = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime
+    private func loadBundledTracks(fixturesURL: URL?) -> [[String: Any]] {
+        guard let dir = fixturesURL else { return [] }
+        let manifestURL = dir.appendingPathComponent("manifest.json")
+        guard let data = try? Data(contentsOf: manifestURL),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sources = obj["sources"] as? [String: [String: Any]] else {
+            return []
+        }
+        return sources.keys.sorted().map { name in
+            let meta = sources[name] ?? [:]
+            let filePath = dir.appendingPathComponent(name).path
+            return [
+                "id": name,
+                "title": name,
+                "artist": "Fidelune Test Signal",
+                "album": (meta["codec"] as? String ?? "fixture").uppercased(),
+                "filePath": filePath,
+                "fileName": name,
+                "isBundledFixture": true,
+                "isPrePackagedDopWav": name == "dop64.wav",
+                "metadata": meta,
+            ]
+        }
+    }
+
+    private func scanUserMusicTracks() -> [[String: Any]] {
+        let fm = FileManager.default
+        guard let docs = try? fm.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else {
+            return []
+        }
+        let musicDir = docs.appendingPathComponent("Music", isDirectory: true)
+        try? fm.createDirectory(at: musicDir, withIntermediateDirectories: true)
+
+        let allowed = Set(["flac", "wav", "aif", "aiff", "m4a", "alac", "aac", "mp3", "ogg", "opus", "wv", "ape", "dsf", "dff"])
+        guard let enumerator = fm.enumerator(at: musicDir, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]) else {
+            return []
+        }
+
+        var tracks: [[String: Any]] = []
+        for case let fileURL as URL in enumerator {
+            guard allowed.contains(fileURL.pathExtension.lowercased()) else { continue }
+            let name = fileURL.lastPathComponent
+            tracks.append([
+                "id": fileURL.path,
+                "title": fileURL.deletingPathExtension().lastPathComponent,
+                "artist": "我的 iPhone · Music",
+                "album": fileURL.deletingLastPathComponent().lastPathComponent,
+                "filePath": fileURL.path,
+                "fileName": name,
+                "isBundledFixture": false,
+                "isPrePackagedDopWav": false,
+            ])
+        }
+        return tracks.sorted { ($0["fileName"] as? String ?? "") < ($1["fileName"] as? String ?? "") }
+    }
+
+    private func acceptanceStateURL() -> URL? {
+        guard let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else {
+            return nil
+        }
+        return docs.appendingPathComponent("fidelune-libmpv-acceptance-v1.json")
+    }
+
+    private func writeAcceptanceState(json: String) -> Bool {
+        guard let url = acceptanceStateURL() else { return false }
+        return (try? json.write(to: url, atomically: true, encoding: .utf8)) != nil
+    }
+
+    private func readAcceptanceState() -> String? {
+        guard let url = acceptanceStateURL(),
+              FileManager.default.fileExists(atPath: url.path) else {
+            return nil
+        }
+        return try? String(contentsOf: url, encoding: .utf8)
+    }
+
+    private func presentShareSheet(for items: [Any]) {
+        DispatchQueue.main.async {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            guard let rootVC = scenes.first?.windows.first(where: { $0.isKeyWindow })?.rootViewController ?? scenes.first?.windows.first?.rootViewController else {
+                return
+            }
+            let activityVC = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            if let pop = activityVC.popoverPresentationController {
+                pop.sourceView = rootVC.view
+                pop.sourceRect = CGRect(x: rootVC.view.bounds.midX, y: rootVC.view.bounds.midY, width: 1, height: 1)
+            }
+            rootVC.present(activityVC, animated: true)
+        }
+    }
+}
+
+extension AppDelegate: PlaybackQueueCoordinatorListener {
+    func coordinatorDidUpdateState(_ payload: [String: Any]) {
         DispatchQueue.main.async { [weak self] in
-          guard let self, self.hasTrack else { return }
-          var args: [String: Any] = ["command": name]
-          if let seconds { args["seconds"] = seconds }
-          self.record(["event": "remote-received", "command": name])
-          self.bridge?.invokeMethod("remote", arguments: args)
+            self?.eventSink?([
+                "type": "state",
+                "payload": payload,
+            ])
         }
-        return .success
-      }
     }
-    bind(center.playCommand, "play")
-    bind(center.pauseCommand, "pause")
-    bind(center.togglePlayPauseCommand, "toggle")
-    bind(center.nextTrackCommand, "next")
-    bind(center.previousTrackCommand, "previous")
-    bind(center.changePlaybackPositionCommand, "seek")
-  }
 
-  @objc private func routeChanged(_ note: Notification) {
-    let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
-    let previous = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
-    let route = previous?.outputs.map { $0.portType.rawValue } ?? []
-    DispatchQueue.main.async { [weak self] in
-      guard let self else { return }
-      let unplugged = reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
-      self.record(["event": "route", "reason": reason, "previousRoute": route, "session": self.snapshot()])
-      self.bridge?.invokeMethod(unplugged ? "unplug" : "route", arguments: [:])
+    func coordinatorDidEmitAlert(code: String, message: String) {
+        DispatchQueue.main.async { [weak self] in
+            self?.eventSink?([
+                "type": "alert",
+                "code": code,
+                "message": message,
+            ])
+        }
     }
-  }
+}
 
-  @objc private func interrupted(_ note: Notification) {
-    guard let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-          let interruption = AVAudioSession.InterruptionType(rawValue: type) else { return }
-    let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-    DispatchQueue.main.async { [weak self] in
-      guard let self else { return }
-      let args = ["began": interruption == .began,
-                  "resume": AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)]
-      self.record(["event": "interruption", "flags": args, "session": self.snapshot()])
-      self.bridge?.invokeMethod("interruption", arguments: args)
+extension AppDelegate: FlutterStreamHandler {
+    func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+        self.eventSink = events
+        audioWork.async { [weak self] in
+            guard let self else { return }
+            self.coordinatorDidUpdateState(self.coordinator.statePayload())
+        }
+        return nil
     }
-  }
 
-  @objc private func servicesReset(_ note: Notification) {
-    DispatchQueue.main.async { [weak self] in
-      guard let self else { return }
-      self.record(["event": "media-services-reset", "session": self.snapshot()])
+    func onCancel(withArguments arguments: Any?) -> FlutterError? {
+        self.eventSink = nil
+        return nil
     }
-  }
 }

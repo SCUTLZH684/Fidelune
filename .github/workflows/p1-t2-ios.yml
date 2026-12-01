@@ -1,8 +1,8 @@
-name: P1-T2 unsigned iOS audio probe
+name: Fidelune libmpv iOS QA
 
 on:
   push:
-    branches: [main, codex/p1-t2]
+    branches: [codex/p1-t2-libmpv-delivery]
     paths:
       - 'spikes/p1-t2/**'
       - '.github/workflows/p1-t2-ios.yml'
@@ -14,7 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: spikes/p1-t2
@@ -32,15 +32,43 @@ jobs:
         run: |
           command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || brew install ffmpeg
           python3 tools/fixtures.py
+          python3 -m unittest discover -s tools -v
+      - name: Test the frame-bounded output gate
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror tools/mpv/fidelune_output.c tools/mpv/test_output.c -o "$RUNNER_TEMP/test-output"
+          "$RUNNER_TEMP/test-output"
       - name: Resolve locked Flutter packages and analyze
         run: |
           flutter config --no-enable-swift-package-manager
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Build the pinned LGPL libmpv device and simulator framework
+        run: |
+          command -v meson >/dev/null && command -v ninja >/dev/null && command -v pkg-config >/dev/null || brew install meson ninja pkgconf
+          bash tools/build_mpv_ios.sh "$RUNNER_TEMP/fidelune-native"
+      - name: Test the real libmpv binary on iOS Simulator
+        run: |
+          flutter build ios --simulator --debug --no-pub
+          sim="$(xcrun simctl list devices booted -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next((d["udid"] for k, items in devices.items() if "iOS" in k for d in items), ""))
+          ')"
+          if [ -z "$sim" ]; then
+            sim="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(d["udid"] for k, items in sorted(devices.items(), reverse=True) if "iOS" in k for d in items if "iPhone" in d["name"]))
+          ')"
+          fi
+          TEST_RUNNER_FIDELUNE_FIXTURES_DIR="$PWD/fixtures" xcodebuild test \
+            -project ios/Runner.xcodeproj -scheme Runner -configuration Debug \
+            -destination "platform=iOS Simulator,id=$sim" -parallel-testing-enabled NO \
+            -only-testing:RunnerTests
       - name: Archive without signing
         run: |
           flutter build ipa --release --no-codesign --no-pub --build-number "$BUILD_NUMBER"
-          git diff --exit-code -- ios/Podfile.lock
       - name: Verify and package IPA and matching symbols
         run: |
           archive=build/ios/archive/Runner.xcarchive
@@ -58,8 +86,13 @@ jobs:
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = io.github.scutlzh684.fideluneP1t2
           test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$BUILD_NUMBER"
           test "$(plutil -extract UIBackgroundModes.0 raw "$app/Info.plist")" = audio
+          test "$(plutil -extract UIApplicationSceneManifest.UISceneConfigurations.UIWindowSceneSessionRoleApplication.0.UISceneDelegateClassName raw "$app/Info.plist")" = Runner.SceneDelegate
           test -d "$app/Frameworks/Mpv.framework"
           test "$(lipo -archs "$app/Frameworks/Mpv.framework/Mpv")" = arm64
+          test -f "$app/Frameworks/Mpv.framework/Licenses/LICENSE.LGPL"
+          test -f "$app/Frameworks/Mpv.framework/Licenses/COPYING.LGPLv2.1"
+          test -z "$(find "$app/Frameworks" -iname '*bass*' -print)"
+          otool -L "$app/Runner" | grep -F '@rpath/Mpv.framework/Mpv'
           runner_uuid="$(dwarfdump --uuid "$app/Runner" | cut -d ' ' -f 2)"
           test -n "$runner_uuid"
           test "$(dwarfdump --uuid "$dsym" | cut -d ' ' -f 2)" = "$runner_uuid"
@@ -68,7 +101,6 @@ jobs:
           ditto -c -k --keepParent "$archive/dSYMs" "$out/fidelune-p1t2-dsyms.zip"
           cp fixtures/manifest.json "$out/fixtures-manifest.json"
           cp pubspec.lock "$out/pubspec.lock"
-          cp ios/Podfile.lock "$out/Podfile.lock"
           {
             printf 'commit=%s\nrunner_image=%s %s\nbuild=release %s\n' "$GITHUB_SHA" "$ImageOS" "$ImageVersion" "$BUILD_NUMBER"
             sw_vers
@@ -83,7 +115,7 @@ jobs:
             shasum -a 256 "$app/Frameworks/Mpv.framework/Mpv"
             cd "$out"
             wc -c fidelune-p1t2-unsigned.ipa
-            shasum -a 256 fidelune-p1t2-unsigned.ipa fidelune-p1t2-dsyms.zip fixtures-manifest.json pubspec.lock Podfile.lock
+            shasum -a 256 fidelune-p1t2-unsigned.ipa fidelune-p1t2-dsyms.zip fixtures-manifest.json pubspec.lock
           } > "$out/build-info.txt"
           cat "$out/build-info.txt"
           # Keep the native bundle for owner's hardware QA while its redistribution audit is open.
@@ -101,6 +133,5 @@ jobs:
             ${{ runner.temp }}/p1t2/build-info.txt
             ${{ runner.temp }}/p1t2/fixtures-manifest.json
             ${{ runner.temp }}/p1t2/pubspec.lock
-            ${{ runner.temp }}/p1t2/Podfile.lock
           if-no-files-found: error
           retention-days: 14
