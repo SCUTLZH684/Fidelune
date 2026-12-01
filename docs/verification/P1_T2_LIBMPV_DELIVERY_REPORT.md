@@ -4,6 +4,19 @@
 
 开发分支为 `codex/p1-t2-libmpv-delivery`，基于 `codex/p1-t2` 的 `e9fde17`。两个实验分支及原来的真机资料继续可查。本轮集中验收针对 iPhone 17 和 TOPPING DX5 II，也适用于以自身支持采样率为准的 USB DAC。物理音频链路与听感由同一份 IPA 的真机记录判定。 [开发分支](https://github.com/SCUTLZH684/Fidelune/tree/codex/p1-t2-libmpv-delivery)
 
+2026 年 12 月 1 日，Build 18 已从 GitHub Actions 下载、在 Windows 解密并核验。桌面文件为 **Fidelune-libmpv-Build18.ipa**，可由 Sideloadly 个人签名安装。 [通过的 CI 运行](https://github.com/SCUTLZH684/Fidelune/actions/runs/46642303503) · [构建元数据](p1-t2-libmpv/build-18-info.txt) · [33 个包内测试音源的清单](p1-t2-libmpv/fixtures-build-18.json)
+
+| 交付校验 | 实测值 |
+| --- | --- |
+| 构建提交 | `216a3d2972e9849b91f4365556af7fd11a4a6c4f` |
+| CI 制品 | `p1-t2-ios-18` · ID `15486264301` · 70,163,311 字节 |
+| 加密制品 ZIP SHA-256 | `e6cc3537960a44909eb8329c987d86343c9bf60cc428f8ec9783f1d5cabe738e` |
+| 桌面 IPA | 31,119,796 字节 · SHA-256 `167004e08217ad47a1fd60c68944abdfce33812cbd3938e1d507991b453e3441` |
+| libmpv 框架 SHA-256 | `e142e00946774990d4324fc0e7edeec22083d7ec5842eefd0812f64d269a1160` |
+| 解密后的 dSYM ZIP SHA-256 | `1d3122bfce460f25621272dbf68ca813e84ad4db53ab8c1df6f939492601ec06` |
+| Runner / dSYM UUID | `88390EED-9396-3DDB-9029-88842220EFB6` |
+| 安装与包内容 | `io.github.scutlzh684.fideluneP1t2`，Build 18，最低 iOS 15.0。Runner 与 Mpv 均为设备 arm64。包无嵌入描述文件、无 BASS 框架，带背景音频与正确的 SceneDelegate 配置。33 个夹具均通过大小、SHA-256 与 ZIP CRC 校验。 |
+
 ## 历史证据和复用
 
 - 旧 libmpv Build 7 中，扬声器上相同 48 kHz / 24-bit / 双声道曲目的暂停和手动切歌会爆音，日志未显示切歌时再次打开 AudioUnit。Build 8 启用 `audio-stream-silence=yes` 后问题仍存在。未采集到瞬态波形，历史资料支持保留设备流不足以解决问题，不能据此定位唯一的硬件或软件成因。 [P1-T2 实测](PHASE1_POC_REPORT.md) · [Build 8 日志](p1-t2/device-build-8-stream-silence.jsonl)
@@ -33,9 +46,9 @@
 
 ## 自动化和物理验收
 
-自动化包括夹具哈希及无损解码核验、Python 比对正负控制、C 层在八档采样率下的斜坡时长与稳态样值测试、失效路由许可和 DoP 标记测试、Flutter 验收勾选拦截，以及用真正 libmpv 库做 Simulator PCM 回读。自动回读以 libmpv 文件输出为证据。 iPhone 的 AudioUnit、实际 USB 数据和物理 DAC 仍需分别核对。
+Build 18 在 macOS 15 arm64、Xcode 26.3 和 Flutter 3.44.0 上通过 33 个夹具的生成与核验、2 项 Python 回归、C 层八档斜坡及路由和载波拦截测试、Flutter 静态分析和 3 项 Dart 测试。iOS arm64 模拟器通过 4 项 XCTest，其中 3 项覆盖实库初始化与 FFmpeg 许可、曲目预检与同规格匹配，以及 PCM 文件回读。随后完成设备归档、主程序与 dSYM UUID 比对、CMS 加密及上传。 [Build 18 作业日志](https://github.com/SCUTLZH684/Fidelune/actions/runs/46642303503/job/142624328645)
 
-已在 WSL 使用同版本的 libmpv 和 FFmpeg 编译并加载实库。通过与 iOS 自检相同的文件输出选项，44.1 kHz 拼接 264,600 帧、96 kHz 拼接 576,000 帧和 48 kHz 24 位 288,000 帧均与参考 WAV 的逐帧样值一致。iOS 的 FLAC 拼接和平台封装由独立的 Simulator 工作流验证。
+已在 WSL 使用同版本的 libmpv 和 FFmpeg 编译并加载实库。通过与 iOS 自检相同的文件输出选项，44.1 kHz 拼接 264,600 帧、96 kHz 拼接 576,000 帧和 48 kHz 24 位 288,000 帧均与参考 WAV 的逐帧样值一致。另复核 96 kHz FLAC 拼接，以及 ALAC、WavPack、MP3、AAC、Opus、DSD64 和 DSD128 的 PCM 输出。iOS 模拟器另外用 IPA 对应的 libmpv 框架通过这组文件输出回读。iPhone 的 AudioUnit、实际 USB 数据和物理 DAC 仍需分别核对。
 
 从 Windows 桌面用 Sideloadly 选择本次交付版，沿用已验证的账户与 USB 安装流程。打开「集中验收」，先运行自动校验，按下表做一轮约 8 分钟的真机验证。先调低扬声器或耳放监听音量。结束后在「报告导出」保存 Markdown、JSON 和 JSONL。
 
