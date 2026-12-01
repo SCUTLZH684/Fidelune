@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: p1-t2-ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-15
@@ -60,9 +64,22 @@ jobs:
         with:
           path: spikes/p1-t2/ios/Frameworks/Mpv.xcframework
           key: ${{ steps.native_cache.outputs.cache-primary-key }}
+      - name: Verify the public symbols in both iOS framework slices
+        run: |
+          for slice in ios-arm64 ios-arm64-simulator; do
+            binary="ios/Frameworks/Mpv.xcframework/$slice/Mpv.framework/Mpv"
+            nm -gjU "$binary" > "$RUNNER_TEMP/$slice-symbols"
+            for symbol in _mpv_create _mpv_initialize _fidelune_output_request _fidelune_probe_track; do
+              grep -Fx "$symbol" "$RUNNER_TEMP/$slice-symbols"
+            done
+          done
       - name: Test the real libmpv binary on iOS Simulator
         run: |
-          flutter build ios --simulator --debug --no-pub
+          if ! flutter build ios --simulator --debug --no-pub --verbose > "$RUNNER_TEMP/flutter-sim.log" 2>&1; then
+            grep -E '(^ *Ld |clang: error:|Undefined symbol|library not found|framework not found|^ *[^:]+\.swift:[0-9]+:[0-9]+: error:)' "$RUNNER_TEMP/flutter-sim.log" | tail -100 || true
+            tail -80 "$RUNNER_TEMP/flutter-sim.log"
+            exit 1
+          fi
           sim="$(xcrun simctl list devices booted -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]

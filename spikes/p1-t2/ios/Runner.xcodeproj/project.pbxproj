@@ -438,6 +438,9 @@
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64", );
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64-simulator", );
+				OTHER_LDFLAGS = ("$(inherited)", "-framework", Mpv, );
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -465,6 +468,9 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64", );
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64-simulator", );
+				OTHER_LDFLAGS = ("$(inherited)", "-framework", Mpv, );
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -486,6 +492,9 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64", );
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64-simulator", );
+				OTHER_LDFLAGS = ("$(inherited)", "-framework", Mpv, );
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -507,6 +516,9 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64", );
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64-simulator", );
+				OTHER_LDFLAGS = ("$(inherited)", "-framework", Mpv, );
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -636,6 +648,9 @@
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64", );
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64-simulator", );
+				OTHER_LDFLAGS = ("$(inherited)", "-framework", Mpv, );
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -659,6 +674,9 @@
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64", );
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = ("$(inherited)", "$(PROJECT_DIR)/Frameworks/Mpv.xcframework/ios-arm64-simulator", );
+				OTHER_LDFLAGS = ("$(inherited)", "-framework", Mpv, );
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
