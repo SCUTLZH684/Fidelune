@@ -189,7 +189,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         }
         nextSource = candidate
         queuedID = id
-        Self.set(mpv, "gapless-audio", "weak")
+        Self.set(mpv, "gapless-audio", "yes")
         fidelune_output_allow_gapless(1)
     }
 

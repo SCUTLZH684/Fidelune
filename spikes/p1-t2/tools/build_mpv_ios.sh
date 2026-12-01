@@ -17,8 +17,8 @@ mpv_dir="$build_dir/mpv"
 ffmpeg_dir="$build_dir/ffmpeg"
 checkout https://github.com/mpv-player/mpv.git v0.36.0 f4210f84906c3b00a65fba198c8127b6757b9350 "$mpv_dir"
 checkout https://github.com/FFmpeg/FFmpeg.git n6.1.4 34277e12e80031c7f89494ba543684bc1dd0be8f "$ffmpeg_dir"
-git -C "$mpv_dir" apply "$native_dir/mpv-remove-libass.patch" \
-    "$native_dir/mpv-fix-missing-objc.patch" "$native_dir/fidelune-audiounit.patch"
+git -C "$mpv_dir" apply "$native_dir/mpv-remove-libass.patch"
+git -C "$mpv_dir" apply "$native_dir/fidelune-audiounit.patch"
 cp "$native_dir"/fidelune_{output.h,output.c,probe.c} "$mpv_dir/audio/out/"
 
 for sdk in iphoneos iphonesimulator; do
@@ -79,6 +79,7 @@ EOF
     cp "$mpv_dir/libmpv/client.h" "$native_dir/fidelune_output.h" "$framework/Headers/"
     cp "$mpv_dir/Copyright" "$mpv_dir/LICENSE.LGPL" "$framework/Licenses/"
     cp "$ffmpeg_dir/COPYING.LGPLv2.1" "$ffmpeg_dir/LICENSE.md" "$framework/Licenses/"
+    cp "$native_dir/media-kit-build.LICENSE.txt" "$framework/Licenses/"
     cat > "$framework/Modules/module.modulemap" <<EOF
 framework module Mpv {
     header "client.h"

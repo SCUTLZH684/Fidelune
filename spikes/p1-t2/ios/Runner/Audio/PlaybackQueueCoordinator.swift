@@ -40,6 +40,7 @@ final class PlaybackQueueCoordinator {
     private var consecutiveFailureCount = 0
     private var lastPositionPersistTime: Date = .distantPast
     private var persistWorkItem: DispatchWorkItem?
+    private var playbackIntent = 0
 
     init(
         backend: AudioPlaybackBackend,
@@ -86,6 +87,8 @@ final class PlaybackQueueCoordinator {
             stop(reason: "empty_queue")
             return
         }
+        markUserCommand()
+        sessionManager.markUserStartedPlayback()
         if let dsdModeOverride {
             dsdMode = dsdModeOverride
             if dsdMode != .dop { defaults.set(dsdMode.rawValue, forKey: PersistKey.dsdMode) }
@@ -99,8 +102,13 @@ final class PlaybackQueueCoordinator {
         startCurrentTrack(at: startPositionSeconds)
     }
 
-    func play() {
+    private func markUserCommand() {
+        playbackIntent += 1
         sessionManager.markUserCommandDuringInterruption()
+    }
+
+    func play() {
+        markUserCommand()
         sessionManager.markUserStartedPlayback()
         if isPaused {
             backend.resume()
@@ -110,7 +118,7 @@ final class PlaybackQueueCoordinator {
     }
 
     func pause() {
-        sessionManager.markUserCommandDuringInterruption()
+        markUserCommand()
         guard currentTrack != nil, !isPaused else { return }
         backend.pause(immediate: false)
     }
@@ -124,7 +132,7 @@ final class PlaybackQueueCoordinator {
     }
 
     func stop(reason: String? = nil) {
-        sessionManager.markUserCommandDuringInterruption()
+        markUserCommand()
         isPlaying = false
         isPaused = false
         positionSeconds = 0
@@ -134,7 +142,8 @@ final class PlaybackQueueCoordinator {
 
     func next(manual: Bool = true) {
         if manual {
-            sessionManager.markUserCommandDuringInterruption()
+            markUserCommand()
+            sessionManager.markUserStartedPlayback()
             consecutiveFailureCount = 0
         }
         guard !playOrder.isEmpty else { return }
@@ -150,7 +159,8 @@ final class PlaybackQueueCoordinator {
     }
 
     func previous() {
-        sessionManager.markUserCommandDuringInterruption()
+        markUserCommand()
+        sessionManager.markUserStartedPlayback()
         consecutiveFailureCount = 0
         guard !playOrder.isEmpty else { return }
         if positionSeconds > 3.0 {
@@ -166,7 +176,7 @@ final class PlaybackQueueCoordinator {
     }
 
     func seek(to seconds: Double) {
-        sessionManager.markUserCommandDuringInterruption()
+        markUserCommand()
         backend.seek(to: seconds, playing: !isPaused)
     }
 
@@ -467,7 +477,12 @@ extension PlaybackQueueCoordinator: AudioPlaybackBackendDelegate {
         }
 
         if currentOrderIndex + 1 < playOrder.count || playbackMode == .repeatAll {
-            next(manual: false)
+            let intent = playbackIntent
+            let index = currentOrderIndex
+            audioWork.async { [weak self] in
+                guard let self, self.playbackIntent == intent, self.currentOrderIndex == index else { return }
+                self.next(manual: false)
+            }
         } else {
             isPlaying = false
             isPaused = false
@@ -497,7 +512,13 @@ extension PlaybackQueueCoordinator: DacSessionManagerDelegate {
     }
 
     func sessionShouldResumeAfterInterruption() {
-        if isPaused, currentTrack != nil { backend.resume() }
+        let intent = playbackIntent
+        audioWork.asyncAfter(deadline: .now() + .milliseconds(150)) { [weak self] in
+            guard let self, self.playbackIntent == intent, self.isPaused,
+                  self.currentTrack != nil, !self.sessionManager.isInterrupted,
+                  !self.sessionManager.pausedForRouteRemoval else { return }
+            self.backend.resume()
+        }
     }
 
     func sessionDidObserveMediaServicesLost() {

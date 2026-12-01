@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from fixtures import ROOT, digest, ffmpeg
+from fixtures import GAP44_CUT_FRAME, GAP96_CUT_FRAME, ROOT, digest, ffmpeg
 
 
 def read_pcm(path: Path) -> tuple[int, int, bytes]:
@@ -84,8 +84,8 @@ def compare_pcm_buffers(
 def compare(kind: str, capture: Path) -> tuple[bool, dict]:
     ref_map = {
         "pcm24": ("wav24.wav", None),
-        "gap": ("continuous.wav", 44137),
-        "gap96": ("continuous96.flac", 96037),
+        "gap": ("continuous.wav", GAP44_CUT_FRAME),
+        "gap96": ("continuous96-pcm.wav", GAP96_CUT_FRAME),
     }
     ref_name, cut_frame = ref_map[kind]
     ref = ROOT / ref_name

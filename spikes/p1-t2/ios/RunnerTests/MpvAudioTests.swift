@@ -18,4 +18,24 @@ final class MpvAudioTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(checks.count, 6)
         for check in checks { XCTAssertEqual(check["passed"] as? Bool, true, "\(check)") }
     }
+
+    func testNativeProbeAndGaplessCompatibility() throws {
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["FIDELUNE_FIXTURES_DIR"])
+        let fixtures = URL(fileURLWithPath: path, isDirectory: true)
+        func probe(_ file: String) -> FideluneTrackInfo? {
+            let track = TrackSpec(id: file, title: file, filePath: fixtures.appendingPathComponent(file).path, fileName: file)
+            return MpvPlaybackBackend.probe(track)
+        }
+        let a = try XCTUnwrap(probe("gap-a.wav"))
+        let b = try XCTUnwrap(probe("gap-b.wav"))
+        let high = try XCTUnwrap(probe("gap96-a.flac"))
+        XCTAssertEqual(a.rate, 44100)
+        XCTAssertEqual(a.bits, 16)
+        XCTAssertEqual(high.rate, 96000)
+        XCTAssertEqual(high.bits, 24)
+        XCTAssertTrue(MpvPlaybackBackend.gaplessCompatible(a, b))
+        XCTAssertFalse(MpvPlaybackBackend.gaplessCompatible(a, high))
+        XCTAssertNil(probe("invalid.flac"))
+        XCTAssertNil(probe("dop64.wav"))
+    }
 }

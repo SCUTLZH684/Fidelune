@@ -1,4 +1,4 @@
-"""Build deterministic, bit-verified audio test fixtures for Fidelune BASS verification."""
+"""Build deterministic, bit-verified audio test fixtures for Fidelune."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1] / "fixtures"
 PCM_LADDER_RATES = [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000]
+GAP44_CUT_FRAME = 3 * 44100 + 37
+GAP96_CUT_FRAME = 3 * 96000 + 73
 
 
 def ffmpeg(*args: object) -> bytes:
@@ -244,7 +246,7 @@ def generate() -> None:
         # 5. Gapless 44.1 kHz / 16-bit pair (6s total, non-zero cut at frame 132,337)
         r44 = 44100
         sig44 = tone(r44, 16, 2, 6 * r44)
-        cut44 = (3 * r44 + 37) * 4
+        cut44 = GAP44_CUT_FRAME * 4
         assert any(sig44[cut44 - 4:cut44]) and any(sig44[cut44:cut44 + 4])
         sample("continuous.wav", r44, 16, 2, 6 * r44, sig44)
         sample("gap-a.wav", r44, 16, 2, cut44 // 4, sig44[:cut44])
@@ -255,7 +257,7 @@ def generate() -> None:
         # 6. Gapless 96 kHz / 24-bit FLAC pair (6s total, non-zero cut at frame 288,073)
         r96 = 96000
         sig96 = tone(r96, 24, 2, 6 * r96)
-        cut96 = (3 * r96 + 73) * 6  # 2ch * 3 bytes = 6 bytes/frame
+        cut96 = GAP96_CUT_FRAME * 6  # 2ch * 3 bytes = 6 bytes/frame
         assert any(sig96[cut96 - 6:cut96]) and any(sig96[cut96:cut96 + 6])
         sample("continuous96.flac", r96, 24, 2, 6 * r96, sig96)
         sample("continuous96-pcm.wav", r96, 24, 2, 6 * r96, sig96)

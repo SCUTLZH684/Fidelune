@@ -166,10 +166,10 @@ index c3ed9dc..645bcc7 100644
  bool ao_chmap_sel_adjust(struct ao *ao, const struct mp_chmap_sel *s,
                           struct mp_chmap *map);
 diff --git a/meson.build b/meson.build
-index f9fe4e7..685e0a5 100644
+index f9fe4e7..66e5e92 100644
 --- a/meson.build
 +++ b/meson.build
-@@ -771,7 +771,7 @@ if features['alsa']
+@@ -771,15 +771,17 @@ if features['alsa']
  endif
  
  audiounit = {
@@ -178,9 +178,10 @@ index f9fe4e7..685e0a5 100644
                         required: get_option('audiounit')),
      'symbol': cc.has_header_symbol('AudioToolbox/AudioToolbox.h', 'kAudioUnitSubType_RemoteIO',
                                     required: get_option('audiounit')),
-@@ -779,7 +779,8 @@ audiounit = {
+ }
  features += {'audiounit': audiounit['deps'].found() and audiounit['symbol']}
  if features['audiounit']
++    add_languages('objc', native: false)
      dependencies += audiounit['deps']
 -    sources += files('audio/out/ao_audiounit.m')
 +    sources += files('audio/out/ao_audiounit.m', 'audio/out/fidelune_output.c',

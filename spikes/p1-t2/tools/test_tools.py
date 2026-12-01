@@ -54,12 +54,14 @@ class AudioToolsTests(unittest.TestCase):
             [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000],
         )
         sig44 = fixtures.tone(44100, 16, 2, 6 * 44100)
-        cut44 = (3 * 44100 + 37) * 4
+        self.assertEqual(fixtures.GAP44_CUT_FRAME, 132337)
+        cut44 = fixtures.GAP44_CUT_FRAME * 4
         self.assertTrue(any(sig44[cut44 - 4:cut44]))
         self.assertTrue(any(sig44[cut44:cut44 + 4]))
 
         sig96 = fixtures.tone(96000, 24, 2, 6 * 96000)
-        cut96 = (3 * 96000 + 73) * 6
+        self.assertEqual(fixtures.GAP96_CUT_FRAME, 288073)
+        cut96 = fixtures.GAP96_CUT_FRAME * 6
         self.assertTrue(any(sig96[cut96 - 6:cut96]))
         self.assertTrue(any(sig96[cut96:cut96 + 6]))
 
