@@ -92,6 +92,7 @@ protocol AudioPlaybackBackendDelegate: AnyObject {
 protocol AudioPlaybackBackend: AnyObject {
     var delegate: AudioPlaybackBackendDelegate? { get set }
     var isPlaying: Bool { get }
+    var isStarting: Bool { get }
     var currentPositionSeconds: Double { get }
     var currentDurationSeconds: Double { get }
 

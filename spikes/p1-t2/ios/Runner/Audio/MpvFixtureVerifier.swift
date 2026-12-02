@@ -29,8 +29,12 @@ final class MpvFixtureVerifier {
         let formats = ["alac96.m4a", "wv96.wv", "lossy.mp3", "lossy.aac", "opus48.opus", "dsd64.dsf", "dsd128.dsf"]
         for file in formats {
             let url = scratch.appendingPathComponent("decoded-\(file).wav")
-            checks.append(result(file, "解码 \(file)", render([file], from: fixturesDirectory, to: url) && wave(url) != nil,
-                                 "离线 libmpv PCM 解码。"))
+            let dsd = file.hasSuffix(".dsf")
+            let rendered = render([file], from: fixturesDirectory, to: url, targetRate: dsd ? 176400 : nil)
+            let decoded = rendered ? wave(url) : nil
+            let passed = dsd ? decoded.map(matchesDsdFixtureTones) == true : decoded != nil
+            checks.append(result(file, "离线解码 \(file)", passed, dsd ?
+                "仅校验 176.4 kHz PCM 文件中的左右声道测试音，物理输出另验。" : "离线 libmpv PCM 解码。"))
         }
         let carrier = TrackSpec(id: "dop64.wav", title: "DoP", filePath: fixturesDirectory.appendingPathComponent("dop64.wav").path,
                                 fileName: "dop64.wav", isPrePackagedDopWav: true)
@@ -58,13 +62,15 @@ final class MpvFixtureVerifier {
         return ["id": id, "title": title, "passed": passed, "summary": details, "details": [:]]
     }
 
-    func render(_ files: [String], from directory: URL, to target: URL) -> Bool {
+    func render(_ files: [String], from directory: URL, to target: URL, targetRate: Int? = nil) -> Bool {
         guard let first = files.first else { return false }
         var success = false
-        let initialized = MpvPlaybackBackend.makePlayer(options: [
+        var options = [
             "ao": "pcm", "ao-pcm-file": target.path, "audio-format": "s32",
             "gapless-audio": "yes", "pause": "yes", "audio-channels": "auto",
-        ]) { player in
+        ]
+        if let targetRate { options["audio-samplerate"] = String(targetRate) }
+        let initialized = MpvPlaybackBackend.makePlayer(options: options) { player in
             defer { mpv_terminate_destroy(player) }
             guard MpvPlaybackBackend.command(player, ["loadfile", directory.appendingPathComponent(first).path, "replace"])
             else { return }
@@ -91,6 +97,25 @@ final class MpvFixtureVerifier {
         let rate: UInt32
         let channels: UInt16
         let samples: [UInt32]
+    }
+
+    private func matchesDsdFixtureTones(_ wave: Wave) -> Bool {
+        let rate = Int(wave.rate)
+        guard rate == 176400, wave.channels == 2, wave.samples.count >= 4 * rate else { return false }
+        // Project the second full second onto each fixture's known tone, independent of phase.
+        for (channel, hz) in [431.0, 553.0].enumerated() {
+            var cosine = 0.0, sine = 0.0, power = 0.0
+            let step = 2 * Double.pi * hz / Double(rate)
+            for frame in 0..<rate {
+                let value = Double(Int32(bitPattern: wave.samples[2 * (rate + frame) + channel])) / 2147483648
+                cosine += value * cos(step * Double(frame))
+                sine += value * sin(step * Double(frame))
+                power += value * value
+            }
+            let tonePower = 2 * (cosine * cosine + sine * sine) / Double(rate)
+            guard power > 0, tonePower >= 0.90 * power else { return false }
+        }
+        return true
     }
 
     private func wave(_ url: URL) -> Wave? {

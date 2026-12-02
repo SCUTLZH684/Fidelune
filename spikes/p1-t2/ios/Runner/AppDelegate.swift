@@ -26,8 +26,9 @@ import UIKit
         logger.log(
             event: "app-launch",
             category: "lifecycle",
-            message: "Implicit Flutter engine initialized (build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?"))",
+            message: "Implicit Flutter engine initialized (v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "?") build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?"))",
             fields: [
+                "version": "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "?")",
                 "build": "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?")",
                 "ios": UIDevice.current.systemVersion,
             ]

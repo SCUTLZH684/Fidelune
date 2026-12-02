@@ -58,7 +58,10 @@ final class PlaybackQueueCoordinator {
         self.backend.delegate = self
         self.sessionManager.delegate = self
         self.nowPlaying.delegate = self
-        self.sessionManager.isPlayingProvider = { [weak self] in self?.isPlaying ?? false }
+        self.sessionManager.isPlayingProvider = { [weak self] in
+            guard let self else { return false }
+            return self.isPlaying || self.backend.isStarting
+        }
 
         loadPersistedPreferences()
     }
@@ -110,6 +113,9 @@ final class PlaybackQueueCoordinator {
     func play() {
         markUserCommand()
         sessionManager.markUserStartedPlayback()
+        if backend.isStarting {
+            return
+        }
         if isPaused {
             backend.resume()
         } else if currentTrack != nil {
@@ -119,12 +125,12 @@ final class PlaybackQueueCoordinator {
 
     func pause() {
         markUserCommand()
-        guard currentTrack != nil, !isPaused else { return }
+        guard currentTrack != nil else { return }
         backend.pause(immediate: false)
     }
 
     func togglePlayPause() {
-        if isPlaying {
+        if isPlaying || backend.isStarting {
             pause()
         } else {
             play()
@@ -253,6 +259,8 @@ final class PlaybackQueueCoordinator {
 
     private func startCurrentTrack(at startPosition: Double) {
         guard let track = currentTrack else { return }
+        isPlaying = false
+        isPaused = false
         lastErrorMessage = nil
         positionSeconds = startPosition
         let nextCandidate = nextTrackForGaplessPreview()
@@ -460,7 +468,7 @@ extension PlaybackQueueCoordinator: AudioPlaybackBackendDelegate {
         signalPath = .idle
         isPlaying = false
         isPaused = false
-        if code.hasPrefix("dop_") {
+        if code.hasPrefix("dop_") || code == "dsd64_unverified" {
             emitState()
             return
         }
@@ -507,7 +515,7 @@ extension PlaybackQueueCoordinator: DacSessionManagerDelegate {
     }
 
     func sessionDidBeginInterruption(wasPlaying: Bool) {
-        if wasPlaying { backend.pause(immediate: true) }
+        backend.pause(immediate: true)
         emitState()
     }
 

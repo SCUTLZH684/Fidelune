@@ -265,11 +265,11 @@ const List<AcceptanceTestItem> acceptanceCatalog = [
     subtitle: '本版本关闭 DoP，强制请求仅用于验证原生播放入口的拒绝结果',
     estimatedTime: '约 30 秒',
     requiresUsbDac: false,
-    observeGuide: '先确认 DoP 请求被拦截并保持无声，再正常播放 DSD64 和 DSD128。',
+    observeGuide: '先确认 DoP 请求被拦截并保持无声，再分别检查 DSD64 安全拦截和 DSD128 PCM 播放。',
     judgeGuide: '出现「本版本禁止 DoP 输出」，降级播放时链路显示 DSD 解码为 PCM。',
     steps: [
       '断开 USB，调低扬声器音量，点「验证 DoP 拦截」。确认提示出现且无声。',
-      '点「播放 DSD 转 PCM」，听 DSD64 和 DSD128 正常出声，链路显示 PCM。',
+      '点「检查 DSD64 拦截」，确认提示且无声。单独播放 DSD128，检查声音及 PCM 链路。DSD64 解除限制前 T6 保持待验。',
     ],
     passCriteria: ['强制 DoP 请求被拦截且未输出音频。', '两种 DSF 均正常转换为 PCM，未出现白噪或爆音。'],
     failureTags: ['DoP 未拦截', 'DSD 转 PCM 失败', '有异常噪音'],
@@ -279,8 +279,12 @@ const List<AcceptanceTestItem> acceptanceCatalog = [
         fixtureFiles: ['dsd64.dsf'], dsdMode: DsdOutputMode.dop,
       ),
       TestSubAction(
-        id: 't6_pcm', label: '播放 DSD 转 PCM', description: '播放 DSD64、DSD128 降级音频',
-        fixtureFiles: ['dsd64.dsf', 'dsd128.dsf'], dsdMode: DsdOutputMode.pcm,
+        id: 't6_hold', label: '检查 DSD64 拦截', description: '确认 DSD64 安全提示且无声',
+        fixtureFiles: ['dsd64.dsf'], dsdMode: DsdOutputMode.pcm,
+      ),
+      TestSubAction(
+        id: 't6_pcm', label: '播放 DSD128 转 PCM', description: '检查 DSD128 降级播放',
+        fixtureFiles: ['dsd128.dsf'], dsdMode: DsdOutputMode.pcm,
       ),
     ],
   ),

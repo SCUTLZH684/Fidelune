@@ -14,6 +14,7 @@ static atomic_uint acknowledged;
 static atomic_uint route_epoch = 1;
 static atomic_uint allowed_epoch;
 static atomic_uint unexpected_silence;
+static atomic_uint rendered_blocks;
 static atomic_bool gapless;
 static atomic_bool carrier_rejected;
 
@@ -34,6 +35,7 @@ PUBLIC int fidelune_output_acknowledged(uint32_t ticket)
     return atomic_load(&acknowledged) == ticket;
 }
 
+PUBLIC uint32_t fidelune_output_rendered_blocks(void) { return atomic_load(&rendered_blocks); }
 PUBLIC uint32_t fidelune_output_route_epoch(void) { return atomic_load(&route_epoch); }
 PUBLIC void fidelune_output_invalidate_route(void) { atomic_fetch_add(&route_epoch, 1); }
 PUBLIC void fidelune_output_allow_route(uint32_t epoch) { atomic_store(&allowed_epoch, epoch); }
@@ -136,10 +138,18 @@ void fidelune_output_apply(struct fidelune_envelope *env, void **planes,
         for (unsigned p = 0; p < plane_count; p++)
             memset(planes[p], 0, frames * stride);
         env->gain = 0;
-        if (!blocked)
-            atomic_store(&acknowledged, ticket);
+        // Confirm the new device stream has rendered silence before reading the first PCM frame.
+        if (mode == FIDELUNE_MUTE) {
+            unsigned settle_frames = (rate * 80 + 999) / 1000;
+            if (env->position < settle_frames)
+                env->position += frames;
+            if (env->position >= settle_frames)
+                atomic_store(&acknowledged, ticket);
+        }
         return;
     }
+    if (valid > 0)
+        atomic_fetch_add(&rendered_blocks, 1);
     if (mode == FIDELUNE_UNITY)
         env->gain = UNIT_GAIN;
     unsigned tail = final_block && valid < length ? valid : length;

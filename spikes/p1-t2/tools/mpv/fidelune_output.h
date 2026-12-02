@@ -30,6 +30,7 @@ typedef struct {
 
 uint32_t fidelune_output_request(int mode);
 int fidelune_output_acknowledged(uint32_t request);
+uint32_t fidelune_output_rendered_blocks(void);
 uint32_t fidelune_output_route_epoch(void);
 void fidelune_output_invalidate_route(void);
 void fidelune_output_allow_route(uint32_t epoch);
