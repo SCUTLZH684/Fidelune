@@ -1,0 +1,29 @@
+commit=3c57fda142536d3de34625afba095e694fc93f50
+runner_image=macos15 20261123.0558.1
+build=release 19
+ProductName:		macOS
+ProductVersion:		15.8.2
+BuildVersion:		24H232
+arm64
+Xcode 26.3
+Build version 17C529
+26.2
+Flutter 3.44.0 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 559ffa3f75 (7 months ago) • 2026-05-15 14:13:13 -0700
+Engine • hash fcf463a2242790d1fdcd9d044f533080f5022e18 (revision 4c525dac5e) (6 months ago) • 2026-05-15 19:00:04.000Z
+Tools • Dart 3.12.0 • DevTools 2.57.0
+1.17.0
+15.0
+runner_uuid=2AC2F0B2-261E-3722-9CDA-8CC3C22D4F63
+build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Frameworks/Mpv.framework/Mpv:
+	@rpath/Mpv.framework/Mpv (compatibility version 2.0.0, current version 2.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+	/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox (compatibility version 1.0.0, current version 1000.0.0)
+	/System/Library/Frameworks/AVFAudio.framework/AVFAudio (compatibility version 1.0.0, current version 1.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+1bbdd92f24cb112e2b93503a900f547888b1cc4f4069d6c4cae6e6d25832248c  build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Frameworks/Mpv.framework/Mpv
+ 31127585 fidelune-p1t2-unsigned.ipa
+6549c42e541d2ebffb84c0ba52a12f588b7c59e9b4129426f03a04492e08e75a  fidelune-p1t2-unsigned.ipa
+ab8b56094d3d2841fc7c5c9419bb3ae158236a30d07a42f2b7347faa0772fee9  fidelune-p1t2-dsyms.zip
+9a78eeba9a5c3a070f3cf535e8dbfe14d574862506396d7a85fb551997366024  fixtures-manifest.json
+dd2633a64a69c47d57d6fb26584b103be0ca955334f5c09328d73ef44d94bef9  pubspec.lock
