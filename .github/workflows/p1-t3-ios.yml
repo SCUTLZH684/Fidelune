@@ -7,6 +7,15 @@ on:
       - 'spikes/p1-t3/**'
       - '.github/workflows/p1-t3-ios.yml'
   workflow_dispatch:
+    inputs:
+      runner_label:
+        description: 'GitHub macOS runner label'
+        required: false
+        default: 'macos-26'
+        type: choice
+        options:
+          - macos-26
+          - macos-15
 
 permissions:
   contents: read
@@ -18,17 +27,30 @@ concurrency:
 jobs:
   verify-and-build:
     name: Verify (Python + Flutter + iOS Sim XCTest) & Build Unsigned IPAs
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner_label || 'macos-26' }}
     timeout-minutes: 40
     defaults:
       run:
         working-directory: spikes/p1-t3
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
         with:
           persist-credentials: false
+
+      - name: Select Xcode toolchain
+        run: |
+          if [ -d /Applications/Xcode_26.3.app/Contents/Developer ]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          else
+            echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          fi
+          ls -d /Applications/Xcode*.app || true
+
+      - name: Print selected Xcode version
+        run: |
+          echo "Using DEVELOPER_DIR=$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
