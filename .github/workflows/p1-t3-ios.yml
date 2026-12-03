@@ -11,9 +11,10 @@ on:
       runner_label:
         description: 'GitHub macOS runner label'
         required: false
-        default: 'macos-26'
+        default: 'macos-15-intel'
         type: choice
         options:
+          - macos-15-intel
           - macos-26
           - macos-15
 
@@ -27,7 +28,7 @@ concurrency:
 jobs:
   verify-and-build:
     name: Verify (Python + Flutter + iOS Sim XCTest) & Build Unsigned IPAs
-    runs-on: ${{ inputs.runner_label || 'macos-26' }}
+    runs-on: ${{ inputs.runner_label || 'macos-15-intel' }}
     timeout-minutes: 40
     defaults:
       run:
