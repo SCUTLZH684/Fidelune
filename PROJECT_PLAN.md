@@ -111,7 +111,7 @@ flowchart TD
 - **任务范围**：
   - `P1-T1` **无 Mac 云端编译、签名与真机交付闭环实测**：在现有 Git 仓库接入最小构建，优先验证 Windows → GitHub Actions macOS/Xcode 未签名 IPA → Sideloadly + USB → 真机 → pymobiledevice3 诊断。记录端到端耗时、覆盖安装、续签及群友分发可操作性。见[构建调研](docs/research/IOS_BUILD_SIGN_RESEARCH.md)。
   - `P1-T2` **iOS 原生高保真音频输出与系统控制实测（对应 M2.3/M5/M6）**：优先 Flutter + media_kit/libmpv，使用混合格式与规格（PCM 44.1～192 kHz / 16～24 bit，另测 DSF/DSD/DoP）检查兼容规格无缝、跨规格重配置、引擎和系统层转换。覆盖有线 USB DAC、本机扬声器，蓝牙设备可用后补测。按路由记录音源、会话、硬件及不可读字段，验证后台、锁屏和中断。AirPlay 随 Wi-Fi 音频输出延后。见[质量标准](docs/standards/QUALITY_BENCHMARKS.md)。
-  - `P1-T3` **iOS 应用媒体目录与外部文件访问边界实测（对应 M2.2/M2.4）**：实测「文件」App 暴露、批量拷入和扫描、Offload/删除/覆盖安装后的数据、外部文件夹书签跨重启、锁屏读取、前台快照和监听。云占位只验证本地扫描保护。见[文件用例](docs/specs/V1_SCOPE_MATRIX.md#p1-t3-文件访问用例)。
+  - `P1-T3` **iOS 应用媒体目录与外部文件访问边界实测（对应 M2.2/M2.4）**：实测「文件」App 暴露、批量拷入和扫描、Offload/删除/覆盖安装后的数据、外部文件夹书签跨重启、锁屏读取、前台快照和监听。云占位只验证本地扫描保护。见[文件用例](docs/specs/V1_SCOPE_MATRIX.md#p1-t3-文件访问用例)及[验证方案](docs/verification/P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md)。
   - `P1-T4` **附加高风险边界验证（跳过）**：当前 V1.0 未纳入其他连接、跨设备传输或 Wi-Fi 音频；未来范围变更才重开相应验证。
   - `P1-T5` **实测复盘与正式技术栈定案**：汇总三大验证结果，正式选定开发语言、客户端 UI 框架、音频解码与输出方案、元数据与歌词解析库、本地持久化数据库及支持的文件格式清单。
 - **决策节点 `G1`（关键风险与技术选型门禁）及分支预案**：
