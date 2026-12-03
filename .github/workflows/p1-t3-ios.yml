@@ -91,7 +91,7 @@ jobs:
 
       - name: Verify libFLAC public symbols in device and simulator slices
         run: |
-          for slice in ios-arm64 ios-arm64-simulator; do
+          for slice in ios-arm64 ios-arm64_x86_64-simulator; do
             lib="ios/Frameworks/Flac.xcframework/$slice/libFLAC.a"
             test -f "$lib"
             nm -gjU "$lib" > "$RUNNER_TEMP/$slice-flac-symbols"

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build pinned Xiph libFLAC 1.5.0 (BSD-3-Clause) static XCFramework for iOS arm64 + iOS Simulator arm64.
+# Build pinned Xiph libFLAC 1.5.0 (BSD-3-Clause) static XCFramework for:
+#   - ios-arm64 (iPhoneOS device)
+#   - ios-arm64_x86_64-simulator (universal iOS Simulator)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 WORK_DIR="${1:-${RUNNER_TEMP:-/tmp}/fidelune-libflac-build}"
@@ -34,7 +36,8 @@ tar -xf "$TARBALL_PATH" -C "$WORK_DIR"
 build_slice() {
   local slice_name="$1"
   local sdk_name="$2"
-  local min_ver_flag="$3"
+  local arch="$3"
+  local min_ver_flag="$4"
   local sdk_path
   sdk_path="$(xcrun --sdk "$sdk_name" --show-sdk-path)"
   local build_dir="$WORK_DIR/build-${slice_name}"
@@ -45,7 +48,7 @@ build_slice() {
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_SYSTEM_NAME=iOS \
     -DCMAKE_OSX_SYSROOT="$sdk_path" \
-    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_ARCHITECTURES="$arch" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
     -DCMAKE_C_FLAGS="${min_ver_flag} -O2 -fPIC" \
     -DCMAKE_INSTALL_PREFIX="$stage_dir" \
@@ -65,19 +68,29 @@ build_slice() {
   cmake --install "$build_dir"
 }
 
-build_slice "ios-arm64" "iphoneos" "-miphoneos-version-min=14.0"
-build_slice "ios-arm64-simulator" "iphonesimulator" "-mios-simulator-version-min=14.0"
+build_slice "ios-arm64" "iphoneos" "arm64" "-miphoneos-version-min=14.0"
+build_slice "ios-sim-arm64" "iphonesimulator" "arm64" "-mios-simulator-version-min=14.0"
+build_slice "ios-sim-x86_64" "iphonesimulator" "x86_64" "-mios-simulator-version-min=14.0"
+
+SIM_UNIVERSAL="$WORK_DIR/stage-ios-sim-universal"
+rm -rf "$SIM_UNIVERSAL"
+mkdir -p "$SIM_UNIVERSAL/lib"
+cp -R "$WORK_DIR/stage-ios-sim-arm64/include" "$SIM_UNIVERSAL/include"
+lipo -create \
+  "$WORK_DIR/stage-ios-sim-arm64/lib/libFLAC.a" \
+  "$WORK_DIR/stage-ios-sim-x86_64/lib/libFLAC.a" \
+  -output "$SIM_UNIVERSAL/lib/libFLAC.a"
 
 rm -rf "$OUT_XCFRAMEWORK"
 xcodebuild -create-xcframework \
   -library "$WORK_DIR/stage-ios-arm64/lib/libFLAC.a" \
   -headers "$WORK_DIR/stage-ios-arm64/include" \
-  -library "$WORK_DIR/stage-ios-arm64-simulator/lib/libFLAC.a" \
-  -headers "$WORK_DIR/stage-ios-arm64-simulator/include" \
+  -library "$SIM_UNIVERSAL/lib/libFLAC.a" \
+  -headers "$SIM_UNIVERSAL/include" \
   -output "$OUT_XCFRAMEWORK"
 
 cp "$SRC_DIR/COPYING.Xiph" "$OUT_XCFRAMEWORK/LICENSE.BSD-3-Clause"
 
 echo "Built $OUT_XCFRAMEWORK successfully."
 lipo -info "$OUT_XCFRAMEWORK/ios-arm64/libFLAC.a"
-lipo -info "$OUT_XCFRAMEWORK/ios-arm64-simulator/libFLAC.a"
+lipo -info "$OUT_XCFRAMEWORK/ios-arm64_x86_64-simulator/libFLAC.a"
