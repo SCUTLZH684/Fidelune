@@ -539,11 +539,12 @@ final class RunnerTests: XCTestCase {
       noErr
     )
 
-    let totalFrames = UInt32(fullPcm.count / 4)
+    let pcmByteCount = UInt32(fullPcm.count)
+    let totalFrames = pcmByteCount / 4
     let wSt: OSStatus = fullPcm.withUnsafeMutableBytes { raw in
       var abl = AudioBufferList(
         mNumberBuffers: 1,
-        mBuffers: AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(fullPcm.count), mData: raw.baseAddress)
+        mBuffers: AudioBuffer(mNumberChannels: 2, mDataByteSize: pcmByteCount, mData: raw.baseAddress)
       )
       return ExtAudioFileWrite(extOut, totalFrames, &abl)
     }
