@@ -117,7 +117,7 @@ final class PlaybackQueueCoordinator {
             return
         }
         if isPaused {
-            backend.resume()
+            backend.resume(expectedRouteUID: nil)
         } else if currentTrack != nil {
             startCurrentTrack(at: positionSeconds)
         }
@@ -401,8 +401,6 @@ extension PlaybackQueueCoordinator: AudioPlaybackBackendDelegate {
             if currentOrderIndex + 1 < playOrder.count { currentOrderIndex += 1 }
             else if playbackMode == .repeatAll || playbackMode == .shuffle { currentOrderIndex = 0 }
         }
-        isPlaying = true
-        isPaused = false
         consecutiveFailureCount = 0
         positionSeconds = 0
         durationSeconds = backend.currentDurationSeconds
@@ -519,13 +517,13 @@ extension PlaybackQueueCoordinator: DacSessionManagerDelegate {
         emitState()
     }
 
-    func sessionShouldResumeAfterInterruption() {
+    func sessionShouldResumeAfterInterruption(on routeUID: String) {
         let intent = playbackIntent
         audioWork.asyncAfter(deadline: .now() + .milliseconds(150)) { [weak self] in
             guard let self, self.playbackIntent == intent, self.isPaused,
                   self.currentTrack != nil, !self.sessionManager.isInterrupted,
                   !self.sessionManager.pausedForRouteRemoval else { return }
-            self.backend.resume()
+            self.backend.resume(expectedRouteUID: routeUID)
         }
     }
 

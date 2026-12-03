@@ -83,7 +83,8 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         openCurrent(at: currentPositionSeconds, forceActivation: true)
     }
 
-    private func openCurrent(at position: Double, forceActivation: Bool, keepRoute: Bool = false) {
+    private func openCurrent(at position: Double, forceActivation: Bool, keepRoute: Bool = false,
+                             expectedRouteUID: String? = nil) {
         guard let track, let info = source else { return }
         guard !session.isInterrupted, !session.pausedForRouteRemoval else {
             delegate?.backendDidPause(positionSeconds: position)
@@ -91,7 +92,8 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         }
         let initial = session.currentProfile()
         let epoch = fidelune_output_route_epoch()
-        if keepRoute && (routeUID != initial.portUID || allowedEpoch != epoch) {
+        let expectedRoute = keepRoute ? routeUID : expectedRouteUID
+        if (expectedRoute != nil && expectedRoute != initial.portUID) || (keepRoute && allowedEpoch != epoch) {
             delegate?.backendDidPause(positionSeconds: position)
             return
         }
@@ -216,8 +218,9 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         delegate?.backendDidPause(positionSeconds: currentPositionSeconds)
     }
 
-    func resume() {
+    func resume(expectedRouteUID: String?) {
         guard track != nil, source != nil, !starting, !session.isInterrupted, !session.pausedForRouteRemoval else { return }
+        if let expectedRouteUID, expectedRouteUID != session.adapter.primaryOutputPortUID { return }
         if mpv != nil, !pauseRequiresRebuild, routeUID == session.adapter.primaryOutputPortUID,
            allowedEpoch == fidelune_output_route_epoch(),
            session.hasExpectedPlaybackCategory,
@@ -230,7 +233,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         }
         closePlayer()
         rateRecoveryUsed = false
-        openCurrent(at: currentPositionSeconds, forceActivation: true)
+        openCurrent(at: currentPositionSeconds, forceActivation: true, expectedRouteUID: expectedRouteUID)
     }
 
     func stop(reason: String?) {
@@ -305,7 +308,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         nextSource = nil
     }
 
-    private func readEvents() {
+    func readEvents() {
         guard let mpv else { return }
         let activeGeneration = generation
         while generation == activeGeneration, let item = mpv_wait_event(mpv, 0)?.pointee {
@@ -322,6 +325,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
                     nextTrack = nil
                     nextSource = nil
                     advancing = true
+                    positionBeforeLoad = 0
                     currentPositionSeconds = 0
                     currentDurationSeconds = info.duration
                 } else if activeID == nil {
@@ -329,31 +333,30 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
                 }
             case MPV_EVENT_PLAYBACK_RESTART:
                 guard let track, let info = source, advancing else { continue }
-                guard Self.string(mpv, "current-ao") == "audiounit",
-                      allowedEpoch == fidelune_output_route_epoch() else {
-                    closePlayer()
-                    pauseRequiresRebuild = true
-                    delegate?.backendDidPause(positionSeconds: currentPositionSeconds)
+                guard hasValidRoute else {
+                    pauseForInvalidatedRoute()
                     return
                 }
-                isPlaying = true
-                starting = false
+                guard !isPlaying || Self.string(mpv, "current-ao") == "audiounit" else {
+                    pause(immediate: true)
+                    return
+                }
+                // mpv can advance a short buffered entry while paused. Only the render gate confirms playback.
                 currentSignalPath = makeSignalPath(info)
                 advancing = false
                 logger.log(event: "gapless-playlist-handoff", category: "playback", message: track.fileName,
-                           fields: ["unexpectedSilenceSinceStart": fidelune_output_unexpected_silence_count() - lastSilenceCount])
+                           fields: ["unexpectedSilenceSinceStart": fidelune_output_unexpected_silence_count() - lastSilenceCount,
+                                    "renderConfirmed": isPlaying])
                 delegate?.backendDidAdvanceGaplessly(to: track, signalPath: currentSignalPath)
 
             case MPV_EVENT_END_FILE:
                 guard let data = item.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee,
                       let track, activeID == data.playlist_entry_id else { continue }
                 if data.reason == MPV_END_FILE_REASON_EOF {
-                    guard allowedEpoch == fidelune_output_route_epoch(),
-                          routeUID == session.adapter.primaryOutputPortUID else { pause(immediate: true); return }
+                    guard hasValidRoute else { pauseForInvalidatedRoute(); return }
                     if queuedID != nil { continue }
                     closePlayer()
-                    guard allowedEpoch == fidelune_output_route_epoch(),
-                          routeUID == session.adapter.primaryOutputPortUID else {
+                    guard hasValidRoute else {
                         delegate?.backendDidPause(positionSeconds: currentPositionSeconds)
                         return
                     }
@@ -380,15 +383,24 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
         timer.resume()
     }
 
-    private func updateProgress() {
+    private var hasValidRoute: Bool {
+        allowedEpoch == fidelune_output_route_epoch() && routeUID == session.adapter.primaryOutputPortUID
+    }
+
+    private func pauseForInvalidatedRoute() {
+        if isPlaying || starting { session.recordRouteSafetyPause(on: routeUID) }
+        pause(immediate: true)
+    }
+
+    func updateProgress() {
         guard let mpv, (isPlaying || starting), let track, let source else { return }
         if fidelune_output_carrier_rejected() != 0 {
             fail(track, "dop_detected", "检测到预封装 DoP 的交替标记，已静音停止。")
             return
         }
         let profile = session.currentProfile()
-        if profile.portUID != routeUID || allowedEpoch != fidelune_output_route_epoch() {
-            pause(immediate: true)
+        if !hasValidRoute {
+            pauseForInvalidatedRoute()
             return
         }
         if muteTicket == nil && requireMatchedRate && profile.currentSessionSampleRateHz != requestedRate {
@@ -432,6 +444,7 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
                 if requireMatchedRate {
                     guard aoHz == Int64(requestedRate) else { return }
                     let lock = session.negotiateSampleRate(targetHz: requestedRate, runningMuted: true)
+                    guard hasValidRoute else { pauseForInvalidatedRoute(); return }
                     guard lock.matchedTarget else {
                         logger.log(event: "output-locked-muted", category: "safety", message: track.fileName,
                                    fields: lock.toDictionary())
@@ -439,8 +452,8 @@ final class MpvPlaybackBackend: AudioPlaybackBackend {
                         return
                     }
                 }
-                guard allowedEpoch == fidelune_output_route_epoch(), routeUID == session.adapter.primaryOutputPortUID,
-                      !requireMatchedRate || Int(session.adapter.sampleRate.rounded()) == requestedRate else {
+                guard hasValidRoute else { pauseForInvalidatedRoute(); return }
+                guard !requireMatchedRate || Int(session.adapter.sampleRate.rounded()) == requestedRate else {
                     pause(immediate: true)
                     return
                 }

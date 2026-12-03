@@ -100,7 +100,7 @@ protocol AudioPlaybackBackend: AnyObject {
     func startPlayback(track: TrackSpec, nextCompatibleTrack: TrackSpec?, startPositionSeconds: Double, dsdMode: DsdOutputMode)
     func updateQueuedNextTrack(_ next: TrackSpec?)
     func pause(immediate: Bool)
-    func resume()
+    func resume(expectedRouteUID: String?)
     func stop(reason: String?)
     func seek(to seconds: Double, playing: Bool)
 }

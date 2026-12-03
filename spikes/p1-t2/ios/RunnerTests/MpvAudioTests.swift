@@ -43,6 +43,123 @@ final class MpvAudioTests: XCTestCase {
         XCTAssertNil(probe("dop64.wav"))
     }
 
+    func testShortGaplessPrefetchKeepsRenderStartArmed() throws {
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["FIDELUNE_FIXTURES_DIR"])
+        let short = TrackSpec(id: "short", title: "short", filePath: path + "/short.wav", fileName: "short.wav")
+        let flac = TrackSpec(id: "flac", title: "flac", filePath: path + "/flac48000.flac", fileName: "flac48000.flac")
+        let log = TestLog()
+        let session = DacSessionManager(adapter: TestSession(), logger: log)
+        let backend = MpvPlaybackBackend(sessionManager: session, logger: log)
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let queue = PlaybackQueueCoordinator(backend: backend, sessionManager: session,
+            nowPlaying: NowPlayingAndRemoteController(logger: log), logger: log, defaults: defaults)
+        let system = AVAudioSession.sharedInstance()
+        try system.setCategory(.playback, mode: .default)
+        try system.setActive(true)
+        defer {
+            audioWork.sync { queue.stop() }
+            try? system.setActive(false)
+        }
+
+        let confirmed = expectation(description: "AudioUnit confirms rendered audio")
+        log.onEvent = { if $0 == "render-start-confirmed" { confirmed.fulfill() } }
+        audioWork.sync {
+            queue.playQueue(tracks: [short, flac])
+            // Service real mpv events on audioWork before the progress timer can open the gate.
+            let deadline = DispatchTime.now() + .seconds(3)
+            while queue.currentTrack != flac && DispatchTime.now() < deadline {
+                backend.readEvents()
+                if queue.currentTrack != flac { Thread.sleep(forTimeInterval: 0.005) }
+            }
+            XCTAssertEqual(queue.currentTrack, flac)
+            XCTAssertTrue(backend.isStarting)
+            XCTAssertFalse(backend.isPlaying)
+            XCTAssertFalse(queue.isPlaying)
+            XCTAssertFalse(log.events.contains("render-start-released"))
+        }
+        wait(for: [confirmed], timeout: 5)
+        audioWork.sync {
+            XCTAssertEqual(queue.currentTrack, flac)
+            XCTAssertTrue(queue.isPlaying)
+            XCTAssertTrue(log.events.contains("render-start-released"))
+            XCTAssertFalse(log.events.contains("render-stalled"))
+        }
+    }
+
+    func testProgressRoutePausePreservesInterruptionIntent() throws {
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["FIDELUNE_FIXTURES_DIR"])
+        let track = TrackSpec(id: "flac", title: "flac", filePath: path + "/flac48000.flac", fileName: "flac48000.flac")
+        let adapter = TestSession()
+        let log = TestLog()
+        let session = DacSessionManager(adapter: adapter, logger: log)
+        let backend = MpvPlaybackBackend(sessionManager: session, logger: log)
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let queue = PlaybackQueueCoordinator(backend: backend, sessionManager: session,
+            nowPlaying: NowPlayingAndRemoteController(logger: log), logger: log, defaults: defaults)
+        defer { audioWork.sync { queue.stop() } }
+
+        let reopened = expectation(description: "Automatic resume reopens the original route")
+        audioWork.sync {
+            queue.playQueue(tracks: [track])
+            XCTAssertTrue(backend.isStarting)
+            adapter.primaryOutputPortUID = "interruption-route"
+            fidelune_output_invalidate_route()
+            backend.updateProgress()
+            XCTAssertTrue(queue.isPaused)
+            XCTAssertFalse(backend.isStarting)
+
+            session.handle(interruption(.began), routeMoved: false)
+            XCTAssertEqual(log.interruptionWasPlaying, true)
+            session.handle(categoryRouteChange, routeMoved: true)
+            adapter.primaryOutputPortUID = "speaker"
+            session.handle(categoryRouteChange, routeMoved: true)
+            log.onEvent = { if $0 == "pcm-output-armed" { reopened.fulfill() } }
+            session.handle(interruption(.ended, shouldResume: true), routeMoved: false)
+        }
+        wait(for: [reopened], timeout: 3)
+        audioWork.sync {
+            XCTAssertTrue(backend.isStarting)
+            XCTAssertEqual(adapter.activations, [true, true])
+        }
+    }
+
+    func testRoutePauseCannotOverrideManualPauseUsbRemovalOrSystemDenial() {
+        for reason in ["manual", "usb-removal", "system"] {
+            let log = TestLog()
+            let session = DacSessionManager(adapter: TestSession(), logger: log)
+            audioWork.sync {
+                session.recordRouteSafetyPause(on: "dac")
+                if reason == "manual" { session.markUserCommandDuringInterruption() }
+                session.handle(interruption(.began), routeMoved: false)
+                if reason == "usb-removal" {
+                    session.handle(Notification(name: AVAudioSession.routeChangeNotification, object: nil, userInfo: [
+                        AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue,
+                    ]), routeMoved: true)
+                    XCTAssertTrue(session.pausedForRouteRemoval)
+                }
+                session.handle(interruption(.ended, shouldResume: reason != "system"), routeMoved: false)
+                XCTAssertEqual(log.interruptionShouldResume, false, reason)
+            }
+        }
+    }
+
+    private func interruption(_ type: AVAudioSession.InterruptionType, shouldResume: Bool = false) -> Notification {
+        Notification(name: AVAudioSession.interruptionNotification, object: nil, userInfo: [
+            AVAudioSessionInterruptionTypeKey: type.rawValue,
+            AVAudioSessionInterruptionOptionKey: shouldResume ? AVAudioSession.InterruptionOptions.shouldResume.rawValue : 0,
+        ])
+    }
+
+    private var categoryRouteChange: Notification {
+        Notification(name: AVAudioSession.routeChangeNotification, object: nil, userInfo: [
+            AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.categoryChange.rawValue,
+        ])
+    }
+
     func testIdleSpeakerInterruptionWithoutEndThenExplicitPlayback() throws {
         let path = try XCTUnwrap(ProcessInfo.processInfo.environment["FIDELUNE_FIXTURES_DIR"])
         let track = TrackSpec(id: "gap", title: "gap", filePath: path + "/gap-a.wav", fileName: "gap-a.wav")
@@ -130,9 +247,17 @@ final class MpvAudioTests: XCTestCase {
 
 private final class TestLog: DiagnosticsSink {
     var events: [String] = []
+    var onEvent: ((String) -> Void)?
+    var interruptionWasPlaying: Bool?
+    var interruptionShouldResume: Bool?
     func log(event: String, category: String, message: String, fields: [String: Any]) {
         // The player and Now Playing log from different queues.
-        if category == "session" || category == "playback" { events.append(event) }
+        if event == "interruption-began" { interruptionWasPlaying = fields["wasPlaying"] as? Bool }
+        if event == "interruption-ended" { interruptionShouldResume = fields["resume"] as? Bool }
+        if category == "session" || category == "playback" || category == "safety" {
+            events.append(event)
+            onEvent?(event)
+        }
     }
 }
 

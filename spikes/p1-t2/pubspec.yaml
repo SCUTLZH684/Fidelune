@@ -1,7 +1,7 @@
 name: fidelune_p1t2
 description: "Fidelune libmpv iOS playback and hardware acceptance."
 publish_to: 'none'
-version: 0.2.1+19
+version: 0.2.2+20
 
 environment:
   sdk: ^3.12.0

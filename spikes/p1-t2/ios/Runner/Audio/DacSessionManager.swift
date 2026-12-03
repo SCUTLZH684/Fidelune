@@ -25,7 +25,7 @@ protocol DacSessionManagerDelegate: AnyObject {
     func sessionDidUpdateProfile(_ profile: DacCapabilityProfile)
     func sessionDidRequestPauseForRouteRemoval(route: OutputRouteKind)
     func sessionDidBeginInterruption(wasPlaying: Bool)
-    func sessionShouldResumeAfterInterruption()
+    func sessionShouldResumeAfterInterruption(on routeUID: String)
     func sessionDidObserveMediaServicesLost()
     func sessionDidObserveMediaServicesReset()
 }
@@ -36,7 +36,8 @@ final class DacSessionManager {
     var isPlayingProvider: (() -> Bool)?
     private(set) var isInterrupted = false
     private(set) var pausedForRouteRemoval = false
-    private var resumeAfterInterruption = false
+    private var recentRoutePause: (uid: String, deadline: DispatchTime)?
+    private var interruptionResumeRouteUID: String?
     private var observers: [NSObjectProtocol] = []
     private var probedRates: [String: Set<Int>] = [:]
     private var previousUID: String?
@@ -104,7 +105,7 @@ final class DacSessionManager {
     func markUserStartedPlayback() {
         pausedForRouteRemoval = false
         guard isInterrupted else { return }
-        resumeAfterInterruption = false
+        interruptionResumeRouteUID = nil
         do {
             try configurePlaybackCategory()
             try adapter.setActive(true, options: [])
@@ -133,7 +134,21 @@ final class DacSessionManager {
             "preferredHz": Int(adapter.preferredSampleRate.rounded()),
         ]
     }
-    func markUserCommandDuringInterruption() { resumeAfterInterruption = false }
+
+    func recordRouteSafetyPause(on routeUID: String?) {
+        guard !isInterrupted, !pausedForRouteRemoval, let routeUID, !routeUID.isEmpty else { return }
+        // The progress tick can close the player before the interruption reaches audioWork.
+        recentRoutePause = (routeUID, .now() + .seconds(1))
+    }
+
+    private var recentRoutePauseUID: String? {
+        recentRoutePause.flatMap { DispatchTime.now() <= $0.deadline ? $0.uid : nil }
+    }
+
+    func markUserCommandDuringInterruption() {
+        recentRoutePause = nil
+        interruptionResumeRouteUID = nil
+    }
 
     func deactivate() {
         do { try adapter.setActive(false, options: .notifyOthersOnDeactivation) }
@@ -217,18 +232,27 @@ final class DacSessionManager {
         case AVAudioSession.routeChangeNotification:
             let profile = currentProfile()
             let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
-            let changed = previousUID != nil && previousUID != profile.portUID
+            let priorUID = previousUID
+            let changed = priorUID != nil && priorUID != profile.portUID
             previousUID = profile.portUID
             logger.log(event: "route-changed", category: "route", message: profile.deviceName,
                        fields: ["reason": reason, "sessionHz": profile.currentSessionSampleRateHz, "routeUID": profile.portUID,
                                 "portType": profile.portType, "routeMoved": routeMoved,
                                 "category": adapter.category.rawValue, "mode": adapter.mode.rawValue])
-            if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue ||
-                reason == AVAudioSession.RouteChangeReason.noSuitableRouteForCategory.rawValue ||
-                ((routeMoved || changed) && (isPlayingProvider?() ?? false)) {
+            let routeLost = reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue ||
+                reason == AVAudioSession.RouteChangeReason.noSuitableRouteForCategory.rawValue
+            let playing = isPlayingProvider?() ?? false
+            if (routeMoved || changed) && reason == AVAudioSession.RouteChangeReason.categoryChange.rawValue {
+                if playing {
+                    recordRouteSafetyPause(on: priorUID)
+                    fidelune_output_invalidate_route()
+                    delegate?.sessionDidRequestPauseForRouteRemoval(route: profile.routeKind)
+                }
+            } else if routeLost || ((routeMoved || changed) &&
+                       (playing || recentRoutePauseUID != nil || interruptionResumeRouteUID != nil)) {
                 fidelune_output_invalidate_route()
                 pausedForRouteRemoval = true
-                resumeAfterInterruption = false
+                markUserCommandDuringInterruption()
                 delegate?.sessionDidRequestPauseForRouteRemoval(route: profile.routeKind)
             }
             delegate?.sessionDidUpdateProfile(profile)
@@ -237,8 +261,11 @@ final class DacSessionManager {
             if raw == AVAudioSession.InterruptionType.began.rawValue {
                 if isInterrupted { return }
                 isInterrupted = true
-                let playing = isPlayingProvider?() ?? false
-                resumeAfterInterruption = playing && !pausedForRouteRemoval
+                let pending = recentRoutePauseUID
+                recentRoutePause = nil
+                let activeRoute = (isPlayingProvider?() ?? false) ? (previousUID ?? adapter.primaryOutputPortUID) : nil
+                interruptionResumeRouteUID = pausedForRouteRemoval ? nil : pending ?? activeRoute
+                let playing = interruptionResumeRouteUID != nil
                 logger.log(event: "interruption-began", category: "session", message: "wasPlaying=\(playing)",
                            fields: sessionDiagnosticFields().merging([
                                "wasPlaying": playing, "pausedForRouteRemoval": pausedForRouteRemoval,
@@ -248,20 +275,22 @@ final class DacSessionManager {
                 let options = AVAudioSession.InterruptionOptions(
                     rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                 )
-                let resume = isInterrupted && resumeAfterInterruption && !pausedForRouteRemoval && options.contains(.shouldResume)
+                let route = isInterrupted && !pausedForRouteRemoval && options.contains(.shouldResume) ? interruptionResumeRouteUID : nil
                 isInterrupted = false
-                resumeAfterInterruption = false
+                interruptionResumeRouteUID = nil
+                let resume = route != nil
                 logger.log(event: "interruption-ended", category: "session", message: "resume=\(resume), options=\(options.rawValue)",
                            fields: sessionDiagnosticFields().merging([
                                "resume": resume, "options": options.rawValue,
                            ] as [String: Any]) { _, new in new })
-                if resume { delegate?.sessionShouldResumeAfterInterruption() }
+                if let route { delegate?.sessionShouldResumeAfterInterruption(on: route) }
             }
         case AVAudioSession.mediaServicesWereLostNotification:
-            resumeAfterInterruption = false
+            markUserCommandDuringInterruption()
             delegate?.sessionDidObserveMediaServicesLost()
         case AVAudioSession.mediaServicesWereResetNotification:
             isInterrupted = false
+            markUserCommandDuringInterruption()
             delegate?.sessionDidObserveMediaServicesReset()
         default:
             break
