@@ -160,7 +160,7 @@ final class DiagnosticsReporter {
 
     let jsonData = try JSONSerialization.data(
       withJSONObject: sanitizeForRedaction(rootReport),
-      options: [.prettyPrinted, .sortedKeys]
+      options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     )
     try jsonData.write(to: reportJsonURL, options: .atomic)
 

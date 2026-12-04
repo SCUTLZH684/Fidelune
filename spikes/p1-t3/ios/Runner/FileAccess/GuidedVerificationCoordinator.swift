@@ -222,7 +222,7 @@ final class GuidedVerificationCoordinator {
       musicFileHashes: fileHashes
     )
     let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys]
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     let data = try encoder.encode(baseline)
     try data.write(to: upgradeBaselineURL, options: .atomic)
     try? layout.fileManager.setAttributes(

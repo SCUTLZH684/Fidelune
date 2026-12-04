@@ -621,9 +621,18 @@ final class RunnerTests: XCTestCase {
     XCTAssertNotEqual(eval.modifiedFiles[0].beforeSha256, eval.modifiedFiles[0].afterSha256)
 
     let exported = try rpB2.exportReports(store: store, buildNumber: "2")
-    let jsonText = try String(contentsOfFile: exported["json_path"]!, encoding: .utf8)
+    let jsonData = try Data(contentsOf: URL(fileURLWithPath: exported["json_path"]!))
+    let jsonText = try XCTUnwrap(String(data: jsonData, encoding: .utf8))
     XCTAssertTrue(jsonText.contains("content_changed"))
     XCTAssertTrue(jsonText.contains("music_batch/formats/trackD.wav"))
+    let reportObj = try XCTUnwrap(try JSONSerialization.jsonObject(with: jsonData) as? [String: Any])
+    let caseResults = try XCTUnwrap(reportObj["case_results"] as? [String: Any])
+    let ft09 = try XCTUnwrap(caseResults["FT-09"] as? [String: Any])
+    XCTAssertEqual(ft09["status"] as? String, "FAIL")
+    let details = try XCTUnwrap(ft09["details"] as? [String: Any])
+    XCTAssertEqual(details["failure_categories"] as? [String], ["content_changed"])
+    let modList = try XCTUnwrap(details["modified_paths"] as? [[String: Any]])
+    XCTAssertEqual(modList.first?["relative_path"] as? String, "music_batch/formats/trackD.wav")
   }
 
   func testFT09_UpgradeIntegrityAddedRemovedAndRenamed() throws {
