@@ -488,6 +488,71 @@ final class RunnerTests: XCTestCase {
     XCTAssertGreaterThan(rebuilt?.cachedBytes ?? 0, 0)
   }
 
+  // MARK: - Guided Coordinator End-to-End Orchestration & Report Persistence
+
+  func testGuidedCoordinatorAutomatedSuiteDeleteConfirmFilesSyncAndReportExport() throws {
+    let lockProbe = LockScreenAndMonitorProbe(layout: layout, store: store)
+    let reporter = DiagnosticsReporter(layout: layout)
+    let coord = GuidedVerificationCoordinator(
+      layout: layout,
+      store: store,
+      scanner: scanner,
+      cueEngine: cueEngine,
+      lockProbe: lockProbe,
+      reporter: reporter,
+      seeder: seeder
+    )
+
+    var progressSteps = 0
+    let afterAuto = coord.runAutomatedCoreSuite { _, _ in
+      progressSteps += 1
+    }
+    XCTAssertGreaterThanOrEqual(progressSteps, 5)
+    XCTAssertEqual(afterAuto["stage"] as? String, "confirm_delete")
+
+    let checks = (afterAuto["checks"] as? [[String: Any]]) ?? []
+    let autoIds = [
+      "music_root_backup", "scan_integrity", "album_identity", "zero_rescan_conflict",
+      "file_ops_auto", "playlist_backup", "cue_lossless", "bulk_500_interrupt", "artwork_cache",
+    ]
+    for cid in autoIds {
+      let item = checks.first { ($0["id"] as? String) == cid }
+      XCTAssertEqual(item?["status"] as? String, "pass", "Guided automated check '\(cid)' must PASS")
+    }
+
+    // Exercise real delete-confirm cancel -> confirm flow
+    let afterCancel = coord.handleDeleteConfirmStep(confirmed: false)
+    XCTAssertEqual(afterCancel["deleteCancelVerified"] as? Bool, true)
+    XCTAssertEqual(afterCancel["stage"] as? String, "confirm_delete")
+
+    let afterDelete = coord.handleDeleteConfirmStep(confirmed: true)
+    XCTAssertEqual(afterDelete["stage"] as? String, "files_app")
+
+    // Verify 3 plain-Chinese sample files were staged for the single Files App trip
+    let renameSrc = layout.musicRootURL.appendingPathComponent("请把我改名.wav")
+    let renameDst = layout.musicRootURL.appendingPathComponent("已改名测试.wav")
+    let deleteSrc = layout.musicRootURL.appendingPathComponent("请把我删掉.wav")
+    XCTAssertTrue(FileManager.default.fileExists(atPath: renameSrc.path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: deleteSrc.path))
+
+    try FileManager.default.moveItem(at: renameSrc, to: renameDst)
+    try FileManager.default.removeItem(at: deleteSrc)
+
+    let afterVerify = coord.verifyFilesAppChanges()
+    XCTAssertEqual(afterVerify["filesAppVerified"] as? Bool, true)
+
+    let afterObs = coord.submitFilesAppObservations(visibleChoice: "pass", exportChoice: "pass")
+    XCTAssertEqual(afterObs["stage"] as? String, "lock_screen")
+
+    // Verify report persistence across a freshly re-instantiated DiagnosticsReporter
+    let freshReporter = DiagnosticsReporter(layout: layout)
+    let exported = try freshReporter.exportReports(store: store, buildNumber: "1")
+    let md = exported["md_preview"] ?? ""
+    XCTAssertTrue(md.contains("FT-01"))
+    XCTAssertTrue(md.contains("FT-05"))
+    XCTAssertTrue(md.contains("Manual Observations"))
+  }
+
   // MARK: - Helper: Create ALAC (.m4a) CUE Image Pair via CoreAudio ExtAudioFile
 
   private func seedAlacCuePair(in dir: URL, baseName: String) throws {

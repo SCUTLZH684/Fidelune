@@ -3,100 +3,109 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('renders telemetry bar and enforces double confirmation before physical delete', (
-    tester,
-  ) async {
-    final invokedMethods = <String>[];
-    final invokedArgs = <Map<dynamic, dynamic>?>[];
+  testWidgets(
+    'minimal guided flow hides jargon, runs auto suite, enforces delete double confirmation, and exports report',
+    (tester) async {
+      final calls = <String>[];
+      final callArgs = <Map<dynamic, dynamic>?>[];
 
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const channel = MethodChannel('fidelune/p1t3');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('fidelune/p1t3');
 
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      invokedMethods.add(call.method);
-      invokedArgs.add(call.arguments as Map<dynamic, dynamic>?);
-      if (call.method == 'getOverview') {
-        return {
-          'build_number': '1',
-          'bundle_id': 'io.github.scutlzh684.fideluneP1t3',
-          'organization_digest': 'abcdef123456',
-          'storage': {
-            'musicExcludedFromBackup': true,
-            'music': {'logicalBytes': 1048576, 'allocatedBytes': 1048576, 'fileCount': 2},
-            'extraBytes': 32768,
-            'tmpWork': {'logicalBytes': 0, 'allocatedBytes': 0, 'fileCount': 0},
-            'overheadPercent': 3.12,
-          },
-          'counts': {
-            'tracks_active': 2,
-            'albums_total': 2,
-            'tracks_removed': 0,
-            'tracks_conflict': 0,
-            'tracks_missing': 0,
-          },
-          'recent_scans': [
-            {
-              'statEntriesInspected': 500,
-              'fileContentOpens': 0,
-              'metadataParseCount': 0,
-              'artworkDecodeCount': 0,
-              'dbWriteRows': 0,
-              'stageAEnumMs': 18,
-            },
-          ],
-          'tracks': [
-            {
-              'trackId': 'trk-001',
-              'titleRaw': 'Mahler Movement 1',
-              'status': 'active',
-              'cueTrackNo': 0,
-            },
-          ],
-          'cue_images': [
-            {
-              'fileId': 'cue-file-1',
-              'relativePath': 'CueTest/image_44100_16.wav',
-              'codec': 'wav',
-            },
-          ],
-        };
-      }
-      return {'ok': true};
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      Map<String, dynamic> stateFor(
+        String stage, {
+        int step = 0,
+        bool cancelVerified = false,
+      }) =>
+          {
+            'stage': stage,
+            'currentStepIndex': step,
+            'totalSteps': 6,
+            'bannerMessage': '当前状态正常',
+            'bannerIsError': false,
+            'deleteCandidateTitle': '测试音频样本（可安全删除）',
+            'deleteCancelVerified': cancelVerified,
+            'checks': [
+              {
+                'id': 'music_root_backup',
+                'title': '音乐文件夹与不占云备份检查',
+                'status': stage == 'welcome' ? 'pending' : 'pass',
+                'summary': stage == 'welcome' ? '等待开始' : '正常通过',
+                'requiresHuman': false,
+              },
+              {
+                'id': 'delete_confirm',
+                'title': '永久删除二次确认体验',
+                'status': stage == 'complete' ? 'pass' : 'waiting',
+                'summary': '等待你体验删除确认保护',
+                'requiresHuman': true,
+              },
+            ],
+          };
 
-    await tester.pumpWidget(const P1T3ProbeApp());
-    await tester.pumpAndSettle();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        callArgs.add(call.arguments as Map<dynamic, dynamic>?);
+        switch (call.method) {
+          case 'guidedGetState':
+            return stateFor('welcome', step: 0);
+          case 'guidedRunAutomatedSuite':
+            return stateFor('confirm_delete', step: 1);
+          case 'guidedConfirmDeleteTest':
+            final confirmed = (call.arguments as Map?)?['confirmed'] == true;
+            return confirmed
+                ? stateFor('complete', step: 6, cancelVerified: true)
+                : stateFor('confirm_delete', step: 1, cancelVerified: true);
+          case 'exportAndShareAcceptanceReport':
+            return {'exported': true, 'file_count': 3};
+          default:
+            return stateFor('welcome', step: 0);
+        }
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    expect(find.textContaining('Build 1'), findsOneWidget);
-    expect(find.textContaining('排除iCloud备份: 是'), findsOneWidget);
-    expect(find.textContaining('opens=0, meta=0, art=0'), findsOneWidget);
+      await tester.pumpWidget(const FideluneVerifyApp());
+      await tester.pumpAndSettle();
 
-    // Expand FT-03 card and test destructive delete confirmation guard.
-    await tester.tap(find.textContaining('FT-03'));
-    await tester.pumpAndSettle();
+      // Verify clean plain-Chinese UI with zero technical jargon
+      expect(find.text('Fidelune 文件验证'), findsOneWidget);
+      expect(find.text('开始测试'), findsOneWidget);
+      expect(find.textContaining('FT-01'), findsNothing);
+      expect(find.textContaining('SHA-256'), findsNothing);
+      expect(find.textContaining('opens='), findsNothing);
 
-    final deleteBtn = find.text('4. 删除原始文件（需二次确认）');
-    expect(deleteBtn, findsOneWidget);
+      // 1. Tap Start Test -> runs automated suite -> moves to confirm_delete
+      await tester.tap(find.text('开始测试'));
+      await tester.pumpAndSettle();
+      expect(calls, contains('guidedRunAutomatedSuite'));
+      expect(find.text('测试永久删除保护'), findsOneWidget);
 
-    // 1. Tap delete -> tap Cancel -> must NOT invoke native delete!
-    await tester.tap(deleteBtn);
-    await tester.pumpAndSettle();
-    expect(find.text('危险操作：永久删除原始音频文件'), findsOneWidget);
-    await tester.tap(find.text('取消（保留文件）'));
-    await tester.pumpAndSettle();
-    expect(invokedMethods.contains('ft03DeleteOriginalFile'), isFalse);
+      // 2. Tap delete test -> tap Cancel -> sends confirmed: false
+      await tester.tap(find.text('测试永久删除保护'));
+      await tester.pumpAndSettle();
+      expect(find.text('确认永久删除原始音频吗？'), findsOneWidget);
+      await tester.tap(find.text('取消（保留文件）'));
+      await tester.pumpAndSettle();
 
-    // 2. Tap delete -> tap Confirm -> MUST invoke native delete with confirmed: true!
-    await tester.tap(deleteBtn);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('确认永久删除原始文件'));
-    await tester.pumpAndSettle();
+      final cancelIdx = calls.lastIndexOf('guidedConfirmDeleteTest');
+      expect(callArgs[cancelIdx]?['confirmed'], isFalse);
+      expect(find.text('再次点击并确认删除测试文件'), findsOneWidget);
 
-    final idx = invokedMethods.indexOf('ft03DeleteOriginalFile');
-    expect(idx, isNonNegative);
-    expect(invokedArgs[idx]?['track_id'], 'trk-001');
-    expect(invokedArgs[idx]?['confirmed'], isTrue);
-  });
+      // 3. Tap delete test again -> tap Confirm -> sends confirmed: true -> complete stage
+      await tester.tap(find.text('再次点击并确认删除测试文件'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('永久删除测试文件'));
+      await tester.pumpAndSettle();
+
+      final confirmIdx = calls.lastIndexOf('guidedConfirmDeleteTest');
+      expect(callArgs[confirmIdx]?['confirmed'], isTrue);
+      expect(find.text('一键导出完整验收报告'), findsOneWidget);
+
+      // 4. Tap Export Report
+      await tester.tap(find.text('一键导出完整验收报告'));
+      await tester.pumpAndSettle();
+      expect(calls, contains('exportAndShareAcceptanceReport'));
+    },
+  );
 }

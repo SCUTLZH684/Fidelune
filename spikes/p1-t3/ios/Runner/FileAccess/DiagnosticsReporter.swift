@@ -11,12 +11,77 @@ final class DiagnosticsReporter {
   var jsonlURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-diagnostics.jsonl") }
   var reportJsonURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-acceptance-report.json") }
   var reportMdURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-acceptance-report.md") }
+  private var persistedStateURL: URL { layout.diagnosticsURL.appendingPathComponent("reporter-state.json") }
 
   private var caseResults: [String: [String: Any]] = [:]
+  private var manualObservations: [String: [String: Any]] = [:]
   private var storageTimeline: [StorageSnapshot] = []
 
   init(layout: SandboxLayoutManager) {
     self.layout = layout
+    loadPersistedState()
+  }
+
+  private func loadPersistedState() {
+    guard let data = try? Data(contentsOf: persistedStateURL),
+          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+      return
+    }
+    if let cases = obj["case_results"] as? [String: [String: Any]] {
+      self.caseResults = cases
+    }
+    if let obs = obj["manual_observations"] as? [String: [String: Any]] {
+      self.manualObservations = obs
+    }
+    if let timelineObj = obj["storage_timeline"],
+       let tData = try? JSONSerialization.data(withJSONObject: timelineObj),
+       let decoded = try? JSONDecoder().decode([StorageSnapshot].self, from: tData) {
+      self.storageTimeline = decoded
+    }
+  }
+
+  private func savePersistedStateUnlocked() {
+    let encoder = JSONEncoder()
+    let timelineObj = (try? JSONSerialization.jsonObject(with: encoder.encode(storageTimeline))) ?? []
+    let root: [String: Any] = [
+      "case_results": caseResults,
+      "manual_observations": manualObservations,
+      "storage_timeline": timelineObj,
+    ]
+    if let data = try? JSONSerialization.data(withJSONObject: sanitizeForRedaction(root), options: [.sortedKeys]) {
+      try? data.write(to: persistedStateURL, options: .atomic)
+      try? layout.fileManager.setAttributes(
+        [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+        ofItemAtPath: persistedStateURL.path
+      )
+    }
+  }
+
+  func resetAll() {
+    queue.sync {
+      caseResults.removeAll()
+      manualObservations.removeAll()
+      storageTimeline.removeAll()
+      try? layout.fileManager.removeItem(at: persistedStateURL)
+      try? layout.fileManager.removeItem(at: jsonlURL)
+    }
+  }
+
+  func recordManualObservation(key: String, label: String, choice: String, note: String? = nil) {
+    queue.sync {
+      var entry: [String: Any] = [
+        "key": key,
+        "label": label,
+        "choice": choice,
+        "recorded_at": ISO8601DateFormatter().string(from: Date()),
+      ]
+      if let n = note, !n.isEmpty {
+        entry["note"] = n
+      }
+      manualObservations[key] = entry
+      savePersistedStateUnlocked()
+    }
+    logEvent(caseId: "MANUAL", event: key, payload: ["label": label, "choice": choice])
   }
 
   func logEvent(caseId: String, event: String, payload: [String: Any]) {
@@ -52,6 +117,7 @@ final class DiagnosticsReporter {
         "recorded_at": ISO8601DateFormatter().string(from: Date()),
         "details": sanitizeForRedaction(details),
       ]
+      savePersistedStateUnlocked()
     }
     logEvent(caseId: caseId, event: "case_result", payload: ["status": status, "summary": summary])
   }
@@ -59,12 +125,13 @@ final class DiagnosticsReporter {
   func appendStorageSnapshot(_ snapshot: StorageSnapshot) {
     queue.sync {
       storageTimeline.append(snapshot)
+      savePersistedStateUnlocked()
     }
   }
 
   func exportReports(store: LibraryStore, buildNumber: String) throws -> [String: String] {
     let counts = try store.quickReadHealthCheck()
-    let recentScans = try store.fetchRecentScanRuns(limit: 15)
+    let recentScans = try store.fetchRecentScanRuns(limit: 25)
     let latestStorage = layout.captureStorageSnapshot(label: "export_snapshot")
     let digest = try store.organizationDigest()
 
@@ -75,9 +142,10 @@ final class DiagnosticsReporter {
     let storageObj = (try? JSONSerialization.jsonObject(with: encoder.encode(latestStorage))) ?? [:]
     let timelineObj = (try? JSONSerialization.jsonObject(with: encoder.encode(queue.sync { storageTimeline }))) ?? []
     let casesObj = queue.sync { caseResults }
+    let manualObj = queue.sync { manualObservations }
 
     let rootReport: [String: Any] = [
-      "report_version": 1,
+      "report_version": 2,
       "generated_at": ISO8601DateFormatter().string(from: Date()),
       "bundle_id": Bundle.main.bundleIdentifier ?? "io.github.scutlzh684.fideluneP1t3",
       "build_number": buildNumber,
@@ -87,6 +155,7 @@ final class DiagnosticsReporter {
       "storage_timeline": timelineObj,
       "recent_scan_runs": scansJsonObj,
       "case_results": casesObj,
+      "manual_observations": manualObj,
     ]
 
     let jsonData = try JSONSerialization.data(
@@ -122,6 +191,18 @@ final class DiagnosticsReporter {
         md += "\n| `\(cid)` | `\(st)` | \(sum) |"
       } else {
         md += "\n| `\(cid)` | `PENDING` | Not yet executed on this device |"
+      }
+    }
+
+    if !manualObj.isEmpty {
+      md += "\n\n## Manual Observations (Tester Confirmed)\n\n| Item | Choice | Recorded At |\n| --- | --- | --- |"
+      for k in manualObj.keys.sorted() {
+        if let m = manualObj[k] {
+          let label = (m["label"] as? String ?? k).replacingOccurrences(of: "|", with: "/")
+          let choice = (m["choice"] as? String ?? "").replacingOccurrences(of: "|", with: "/")
+          let ts = m["recorded_at"] as? String ?? ""
+          md += "\n| \(label) | `\(choice)` | \(ts) |"
+        }
       }
     }
 

@@ -28,6 +28,7 @@
 		F1D30001000000000000000A /* DiagnosticsReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D30002000000000000000A /* DiagnosticsReporter.swift */; };
 		F1D300030000000000000001 /* Flac.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1D300040000000000000001 /* Flac.xcframework */; };
 		F1D300030000000000000002 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = F1D300040000000000000002 /* libsqlite3.tbd */; };
+		F1D30001000000000000000C /* GuidedVerificationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D30002000000000000000C /* GuidedVerificationCoordinator.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,6 +85,7 @@
 		F1D30002000000000000000B /* FideluneFlacBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = FideluneFlacBridge.h; path = FlacBridge/FideluneFlacBridge.h; sourceTree = "<group>"; };
 		F1D300040000000000000001 /* Flac.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Flac.xcframework; path = Frameworks/Flac.xcframework; sourceTree = "<group>"; };
 		F1D300040000000000000002 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		F1D30002000000000000000C /* GuidedVerificationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GuidedVerificationCoordinator.swift; path = FileAccess/GuidedVerificationCoordinator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -163,6 +165,7 @@
 				F1D300020000000000000008 /* CueTransformEngine.swift */,
 				F1D300020000000000000009 /* LockScreenAndMonitorProbe.swift */,
 				F1D30002000000000000000A /* DiagnosticsReporter.swift */,
+				F1D30002000000000000000C /* GuidedVerificationCoordinator.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -342,6 +345,7 @@
 				F1D300010000000000000008 /* CueTransformEngine.swift in Sources */,
 				F1D300010000000000000009 /* LockScreenAndMonitorProbe.swift in Sources */,
 				F1D30001000000000000000A /* DiagnosticsReporter.swift in Sources */,
+				F1D30001000000000000000C /* GuidedVerificationCoordinator.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

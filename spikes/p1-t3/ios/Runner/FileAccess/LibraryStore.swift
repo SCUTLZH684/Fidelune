@@ -1155,6 +1155,19 @@ final class LibraryStore {
     }
   }
 
+  func resetAllDataForFreshSession() throws {
+    try inTransaction {
+      try execUnlocked("DELETE FROM playlist_items;")
+      try execUnlocked("DELETE FROM playlists;")
+      try execUnlocked("DELETE FROM favorites;")
+      try execUnlocked("DELETE FROM track_categories;")
+      try execUnlocked("DELETE FROM tracks;")
+      try execUnlocked("DELETE FROM albums;")
+      try execUnlocked("DELETE FROM physical_files;")
+      try execUnlocked("DELETE FROM scan_runs;")
+    }
+  }
+
   // MARK: - Playlist & Favorites Export / Restore (FT-04)
 
   func buildOrganizationExport() throws -> OrganizationExportPayload {
