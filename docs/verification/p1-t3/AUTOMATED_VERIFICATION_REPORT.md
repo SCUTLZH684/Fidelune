@@ -2,8 +2,8 @@
 
 - **对应方案**：[P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md](../P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md)
 - **验证分支**：`feat/p1-t3`
-- **构建与测试提交**：`5ab10cab0cb2c08073220c54358f62e1257d25de`
-- **CI 运行**：GitHub Actions [`47253107048`](https://github.com/SCUTLZH684/Fidelune/actions/runs/47253107048)（`macos-15-intel` / macOS 15.7.9 / Xcode 26.3 `17C529` / iPhoneOS SDK 26.2 / Flutter 3.44.0 / Dart 3.12.0）
+- **构建与测试提交**：`a314f397ce6eaeed5deeb897d85d4e1e369fdf1f`（极简引导式向导版）
+- **CI 运行**：GitHub Actions [`47328636856`](https://github.com/SCUTLZH684/Fidelune/actions/runs/47328636856)（`macos-15-intel` / macOS 15.7.9 / Xcode 26.3 `17C529` / iPhoneOS SDK 26.2 / Flutter 3.44.0 / Dart 3.12.0）
 - **原始佐证**：[build-info.txt](build-info.txt) · [xctest-summary.txt](xctest-summary.txt)
 
 > **真实性边界声明**：本报告严格区分「已在 Windows / macOS CI / iOS Simulator 自动化验证通过的结论」与「必须在 iPhone 17（iOS 27.2.1）真机人工/引导实测的系统行为（标注 `[待真机验证]`）」，不将模拟器或静态检查结果冒充为真机通过。
@@ -17,7 +17,7 @@
 | Python 素材生成器单元测试 | Windows (Python 3.14) & macOS CI (含 `ffmpeg`) | **PASS** | 100% 确定性生成、清单 SHA-256 校验通过、`trackD` 与 `trackD_same_size_diff_song.wav` 逐字节等长、500 个 4044 B 微型 WAV 与 588 样本 CDDA 对齐 CUE 核验通过。 |
 | Flutter 依赖锁定、静态分析与 Widget 测试 | macOS CI (Flutter 3.44.0) | **PASS** | `flutter pub get --enforce-lockfile`、`flutter analyze --no-pub` 0 告警、`test/p1_t3_ui_test.dart` 通过（含删除原始文件二次确认防线：取消不触发删除，确认后才传 `confirmed=true`）。 |
 | Xiph `libFLAC 1.5.0`（BSD-3-Clause）交叉编译与符号校验 | macOS CI (Xcode 26.3) | **PASS** | 源码包 SHA-256 固定校验通过；成功产出 `ios-arm64` + `ios-arm64_x86_64-simulator` 双切片静态 `Flac.xcframework`，编解码与元数据符号齐全。 |
-| iOS Simulator `RunnerTests`（`FT-01`～`FT-08` 核心逻辑） | macOS CI iOS Simulator | **PASS（8/8，0 失败，68.953 s）** | 覆盖单根目录、备份排除、四维身份、零重复识别、同名专辑隔离、同字节覆写防误关联、四类文件操作、相对路径导出/恢复、WAV/FLAC/ALAC CUE 逐样本无损拆分与合并、500 文件中断恢复、封面去重与 5 轮零膨胀回归。 |
+| iOS Simulator `RunnerTests`（`FT-01`～`FT-08` + 极简引导编排端到端） | macOS CI iOS Simulator | **PASS（9/9，0 失败，58.690 s）** | 覆盖单根目录、备份排除、四维身份、零重复识别、同名专辑隔离、同字节覆写防误关联、四类文件操作、相对路径导出/恢复、WAV/FLAC/ALAC CUE 逐样本无损拆分与合并、500 文件中断恢复、封面去重、5 轮零膨胀回归，以及新版一键引导引擎与报告持久化。 |
 | 未签名 Release IPA 归档与 Windows 完整性复核 | macOS CI + Windows 本机 | **PASS（Build 1 & Build 2）** | 均验证为纯 `arm64`（Mach-O `0xfeedfacf`）、无 `_CodeSignature` / `embedded.mobileprovision`、dSYM UUID 匹配、`UIFileSharingEnabled=true`、`LSSupportsOpeningDocumentsInPlace=true`、`UIBackgroundModes=[audio]`，Windows 复核 SHA-256 与 CI `build-info.txt` 完全一致。 |
 
 ---
@@ -56,9 +56,9 @@
 
 ## 4. 最终交付未签名 IPA 核验记录
 
-两份制品均产出自提交 `5ab10ca` / CI 运行 `47253107048`，已在 Windows 端完成 ZIP 完整性、Mach-O 架构（`arm64`）、无签名状态、`Info.plist` 键值及 SHA-256 复核：
+两份制品均产出自提交 `a314f39`（极简引导版）/ CI 运行 `47328636856`，已在 Windows 端完成 ZIP 完整性、Mach-O 架构（`arm64`）、无签名状态、`Info.plist` 键值及 SHA-256 复核：
 
 | 文件名 | 版本 / 构建号 | Bundle ID | 字节数 | Runner UUID | SHA-256 |
 | --- | --- | --- | ---: | --- | --- |
-| `Fidelune-P1T3-Build1-unsigned.ipa` | `0.1.0 (1)` | `io.github.scutlzh684.fideluneP1t3` | `6,960,335` | `8692E53C-D490-39F2-B878-104DB9290FBD` | `33e6a5302705d69beb012c8b8b0de097b41997530b7ced7a9b3e1917e47cfd09` |
-| `Fidelune-P1T3-Build2-unsigned.ipa` | `0.1.0 (2)` | `io.github.scutlzh684.fideluneP1t3` | `6,960,334` | `1F7058B9-CD0A-3D53-88A0-C9C8844AF206` | `e9f655e450d2a996955864d67e92e7c7c5148d35a2d6faad84077d98ba14b157` |
+| `Fidelune-P1T3-Build1-unsigned.ipa` | `0.1.0 (1)` | `io.github.scutlzh684.fideluneP1t3` | `6,728,367` | `F603CA8A-AF53-38D4-B718-36C8757698F3` | `5c0eddb4ef145358c67cef0ad0b64e80ea48462100895d44fe096ff0269d59c3` |
+| `Fidelune-P1T3-Build2-unsigned.ipa` | `0.1.0 (2)` | `io.github.scutlzh684.fideluneP1t3` | `6,728,365` | `F03A9A1F-5432-3EEC-B86F-7788737EB9AC` | `ce0dc5507173b43ccc68530f940b87b9dd35830280ce821707913ac1bbd3bb67` |

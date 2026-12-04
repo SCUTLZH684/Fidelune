@@ -1,27 +1,29 @@
-Test Suite 'All tests' started at 2026-12-04 02:48:48.892.
-Test Suite 'RunnerTests.xctest' started at 2026-12-04 02:48:48.893.
-Test Suite 'RunnerTests' started at 2026-12-04 02:48:48.894.
+Test Suite 'All tests' started at 2026-12-04 11:59:09.494.
+Test Suite 'RunnerTests.xctest' started at 2026-12-04 11:59:09.496.
+Test Suite 'RunnerTests' started at 2026-12-04 11:59:09.496.
 Test Case '-[RunnerTests.RunnerTests testFT01_SingleMusicRootBackupExclusionZeroModificationAndCorruptSkip]' started.
-Test Case '-[RunnerTests.RunnerTests testFT01_SingleMusicRootBackupExclusionZeroModificationAndCorruptSkip]' passed (10.976 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT01_SingleMusicRootBackupExclusionZeroModificationAndCorruptSkip]' passed (7.659 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT02_FourWayIdentityZeroRedundantParseSameTitleAlbumsAndSameByteOverwrite]' started.
-Test Case '-[RunnerTests.RunnerTests testFT02_FourWayIdentityZeroRedundantParseSameTitleAlbumsAndSameByteOverwrite]' passed (13.214 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT02_FourWayIdentityZeroRedundantParseSameTitleAlbumsAndSameByteOverwrite]' passed (6.126 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT03_FourStrictFileOperations]' started.
-Test Case '-[RunnerTests.RunnerTests testFT03_FourStrictFileOperations]' passed (12.187 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT03_FourStrictFileOperations]' passed (6.918 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT04_PlaylistFavoritesExportRestoreAndTamperBoundary]' started.
-Test Case '-[RunnerTests.RunnerTests testFT04_PlaylistFavoritesExportRestoreAndTamperBoundary]' passed (8.816 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT04_PlaylistFavoritesExportRestoreAndTamperBoundary]' passed (6.305 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT05_CueParserEncodingsAndPregapAndRounding]' started.
-Test Case '-[RunnerTests.RunnerTests testFT05_CueParserEncodingsAndPregapAndRounding]' passed (0.097 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT05_CueParserEncodingsAndPregapAndRounding]' passed (0.047 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT05_CueSplitMergeBitExactWavAndFlacAndAlacAndRollback]' started.
-Test Case '-[RunnerTests.RunnerTests testFT05_CueSplitMergeBitExactWavAndFlacAndAlacAndRollback]' passed (10.063 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT05_CueSplitMergeBitExactWavAndFlacAndAlacAndRollback]' passed (5.721 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT07_Bulk500ScanInterruptRecoveryAndForegroundSnapshotDiff]' started.
-FT-07_METRIC bulk500_stage_a_enum_ms=232
-Test Case '-[RunnerTests.RunnerTests testFT07_Bulk500ScanInterruptRecoveryAndForegroundSnapshotDiff]' passed (5.417 seconds).
+FT-07_METRIC bulk500_stage_a_enum_ms=259
+Test Case '-[RunnerTests.RunnerTests testFT07_Bulk500ScanInterruptRecoveryAndForegroundSnapshotDiff]' passed (3.306 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT08_ArtworkDedupFiveRoundRegressionAndCacheClear]' started.
 FT-08_METRIC raw_cover_bytes=5049110 cached_thumb_bytes=146531
-Test Case '-[RunnerTests.RunnerTests testFT08_ArtworkDedupFiveRoundRegressionAndCacheClear]' passed (8.184 seconds).
-Test Suite 'RunnerTests' passed at 2026-12-04 02:49:57.858.
-	 Executed 8 tests, with 0 failures (0 unexpected) in 68.953 (68.964) seconds
-Test Suite 'RunnerTests.xctest' passed at 2026-12-04 02:49:57.858.
-	 Executed 8 tests, with 0 failures (0 unexpected) in 68.953 (68.965) seconds
-Test Suite 'All tests' passed at 2026-12-04 02:49:57.859.
-	 Executed 8 tests, with 0 failures (0 unexpected) in 68.953 (68.967) seconds
+Test Case '-[RunnerTests.RunnerTests testFT08_ArtworkDedupFiveRoundRegressionAndCacheClear]' passed (5.626 seconds).
+Test Case '-[RunnerTests.RunnerTests testGuidedCoordinatorAutomatedSuiteDeleteConfirmFilesSyncAndReportExport]' started.
+Test Case '-[RunnerTests.RunnerTests testGuidedCoordinatorAutomatedSuiteDeleteConfirmFilesSyncAndReportExport]' passed (16.983 seconds).
+Test Suite 'RunnerTests' passed at 2026-12-04 12:00:08.197.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 58.690 (58.701) seconds
+Test Suite 'RunnerTests.xctest' passed at 2026-12-04 12:00:08.200.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 58.690 (58.704) seconds
+Test Suite 'All tests' passed at 2026-12-04 12:00:08.204.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 58.690 (58.710) seconds
