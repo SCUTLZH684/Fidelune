@@ -553,6 +553,224 @@ final class RunnerTests: XCTestCase {
     XCTAssertTrue(md.contains("Manual Observations"))
   }
 
+  // MARK: - FT-09: Per-File SHA-256 Overwrite-Upgrade Integrity Verification
+
+  private func makeCoordinator(buildNumber: String) -> (GuidedVerificationCoordinator, DiagnosticsReporter) {
+    let lp = LockScreenAndMonitorProbe(layout: layout, store: store)
+    let rp = DiagnosticsReporter(layout: layout)
+    let coord = GuidedVerificationCoordinator(
+      layout: layout,
+      store: store,
+      scanner: scanner,
+      cueEngine: cueEngine,
+      lockProbe: lp,
+      reporter: rp,
+      seeder: seeder,
+      buildNumberProvider: { buildNumber }
+    )
+    return (coord, rp)
+  }
+
+  func testFT09_UpgradeIntegrityExactMatch() throws {
+    _ = try seeder.seedCoreFixtures()
+    _ = try scanner.runScan(trigger: "ft09_exact_init")
+
+    let (coordB1, _) = makeCoordinator(buildNumber: "1")
+    _ = coordB1.submitStorageAndPrepareUpgrade(storageChoice: "pass", offloadChoice: "delete_only")
+    let baseline = try XCTUnwrap(coordB1.loadPersistedUpgradeBaseline())
+    XCTAssertEqual(baseline.baselineVersion, 2)
+    XCTAssertGreaterThanOrEqual(baseline.musicFileHashes.count, 10)
+    // Confirm .cue files are included alongside supported audio files
+    XCTAssertNotNil(baseline.musicFileHashes["CueTest/image_44100_16.cue"])
+    XCTAssertNotNil(baseline.musicFileHashes["CueTest/image_flac.flac"])
+
+    // Simulate Build 1 -> Build 2 overwrite install launch with zero mutations
+    let (coordB2, rpB2) = makeCoordinator(buildNumber: "2")
+    let eval = try XCTUnwrap(coordB2.lastUpgradeEvaluation)
+    XCTAssertTrue(eval.passed)
+    XCTAssertTrue(eval.musicFilesExactMatch)
+    XCTAssertFalse(eval.databaseChanged)
+    XCTAssertEqual(eval.fileCountBefore, eval.fileCountAfter)
+    XCTAssertTrue(eval.failureCategories.isEmpty)
+    XCTAssertEqual(coordB2.currentStatePayload()["upgradePassed"] as? Bool, true)
+
+    let exported = try rpB2.exportReports(store: store, buildNumber: "2")
+    XCTAssertTrue((exported["md_preview"] ?? "").contains("| `FT-09` | `PASS` |"))
+  }
+
+  func testFT09_UpgradeIntegritySameCountContentModified() throws {
+    _ = try seeder.seedCoreFixtures()
+    _ = try scanner.runScan(trigger: "ft09_content_mod_init")
+
+    let (coordB1, _) = makeCoordinator(buildNumber: "1")
+    _ = coordB1.submitStorageAndPrepareUpgrade(storageChoice: "pass", offloadChoice: "delete_only")
+
+    // Mutate Track D content while keeping EXACT same file count and byte size (and DB untouched!)
+    let ow = try seeder.applyTrackDSameByteSizeOverwrite()
+    XCTAssertEqual(ow["exact_same_size"] as? Bool, true)
+
+    let (coordB2, rpB2) = makeCoordinator(buildNumber: "2")
+    let eval = try XCTUnwrap(coordB2.lastUpgradeEvaluation)
+    XCTAssertFalse(eval.passed, "Modified file content with same count must FAIL FT-09")
+    XCTAssertEqual(eval.fileCountBefore, eval.fileCountAfter)
+    XCTAssertFalse(eval.databaseChanged)
+    XCTAssertFalse(eval.musicFilesExactMatch)
+    XCTAssertEqual(eval.failureCategories, ["content_changed"])
+    XCTAssertEqual(eval.modifiedFiles.count, 1)
+    XCTAssertEqual(eval.modifiedFiles[0].relativePath, "music_batch/formats/trackD.wav")
+    XCTAssertNotEqual(eval.modifiedFiles[0].beforeSha256, eval.modifiedFiles[0].afterSha256)
+
+    let exported = try rpB2.exportReports(store: store, buildNumber: "2")
+    let jsonText = try String(contentsOfFile: exported["json_path"]!, encoding: .utf8)
+    XCTAssertTrue(jsonText.contains("content_changed"))
+    XCTAssertTrue(jsonText.contains("music_batch/formats/trackD.wav"))
+  }
+
+  func testFT09_UpgradeIntegrityAddedRemovedAndRenamed() throws {
+    _ = try seeder.seedCoreFixtures()
+    _ = try scanner.runScan(trigger: "ft09_add_rem_ren_init")
+
+    let (coordB1, _) = makeCoordinator(buildNumber: "1")
+    _ = coordB1.submitStorageAndPrepareUpgrade(storageChoice: "pass", offloadChoice: "delete_only")
+
+    // 1. Add 1 new audio file
+    let addedRel = "extra_added_after_baseline.wav"
+    try seeder.writeSyntheticWav(
+      to: layout.musicFileURL(forRelativePath: addedRel),
+      sampleRate: 44_100, bitDepth: 16, channels: 2, frames: 2000, freqHz: 700.0,
+      title: nil, album: nil, artist: nil
+    )
+    // 2. Delete 1 existing audio file
+    let removedRel = "music_batch/formats/trackD.wav"
+    try FileManager.default.removeItem(at: layout.musicFileURL(forRelativePath: removedRel))
+    // 3. Rename 1 existing audio file (same bytes, different relative path)
+    let oldRenRel = "music_batch/shared_art/shared_art_01.flac"
+    let newRenRel = "music_batch/shared_art/shared_art_01_moved.flac"
+    try FileManager.default.moveItem(
+      at: layout.musicFileURL(forRelativePath: oldRenRel),
+      to: layout.musicFileURL(forRelativePath: newRenRel)
+    )
+    // 4. Modify 1 CUE file content
+    let cueRel = "CueTest/image_44100_16.cue"
+    let cueURL = layout.musicFileURL(forRelativePath: cueRel)
+    let origCue = try String(contentsOf: cueURL, encoding: .utf8)
+    try (origCue + "REM TAMPERED\r\n").write(to: cueURL, atomically: true, encoding: .utf8)
+
+    let (coordB2, _) = makeCoordinator(buildNumber: "2")
+    let eval = try XCTUnwrap(coordB2.lastUpgradeEvaluation)
+    XCTAssertFalse(eval.passed)
+    XCTAssertFalse(eval.databaseChanged)
+    XCTAssertEqual(eval.addedPaths, [addedRel])
+    XCTAssertEqual(eval.removedPaths, [removedRel])
+    XCTAssertEqual(eval.renamedFiles.count, 1)
+    XCTAssertEqual(eval.renamedFiles[0].oldPath, oldRenRel)
+    XCTAssertEqual(eval.renamedFiles[0].newPath, newRenRel)
+    XCTAssertEqual(eval.modifiedFiles.count, 1)
+    XCTAssertEqual(eval.modifiedFiles[0].relativePath, cueRel)
+    XCTAssertEqual(
+      Set(eval.failureCategories),
+      Set(["files_added", "files_removed", "path_changed", "content_changed"])
+    )
+  }
+
+  func testFT09_UpgradeIntegrityFileCountChangedWhileDatabaseDigestUnchanged() throws {
+    _ = try seeder.seedCoreFixtures()
+    _ = try scanner.runScan(trigger: "ft09_count_vs_db_init")
+
+    let (coordB1, _) = makeCoordinator(buildNumber: "1")
+    _ = coordB1.submitStorageAndPrepareUpgrade(storageChoice: "pass", offloadChoice: "delete_only")
+
+    // Add 1 audio file on disk WITHOUT rescanning -> SQLite digest & active track count remain 100% identical!
+    let extraRel = "unscanned_extra.wav"
+    try seeder.writeSyntheticWav(
+      to: layout.musicFileURL(forRelativePath: extraRel),
+      sampleRate: 44_100, bitDepth: 16, channels: 2, frames: 1500, freqHz: 660.0,
+      title: nil, album: nil, artist: nil
+    )
+
+    let (coordB2, _) = makeCoordinator(buildNumber: "2")
+    let eval = try XCTUnwrap(coordB2.lastUpgradeEvaluation)
+    XCTAssertTrue(eval.databaseDigestMatch, "DB digest must still match")
+    XCTAssertTrue(eval.activeTracksMatch, "Active track count must still match")
+    XCTAssertFalse(eval.databaseChanged, "Must NOT falsely flag database_changed")
+    XCTAssertFalse(eval.musicFilesExactMatch)
+    XCTAssertEqual(eval.fileCountAfter, eval.fileCountBefore + 1)
+    XCTAssertFalse(eval.passed)
+    XCTAssertEqual(eval.failureCategories, ["files_added"])
+    XCTAssertEqual(eval.addedPaths, [extraRel])
+  }
+
+  func testFT09_UpgradeIntegrityEmptyLibraryAndCrossRestartBaselinePersistence() throws {
+    // Part A: Empty library (0 audio/CUE files, only README) across simulated app close/reopen + upgrade
+    let (emptyB1, _) = makeCoordinator(buildNumber: "1")
+    _ = emptyB1.submitStorageAndPrepareUpgrade(storageChoice: "pass", offloadChoice: "delete_only")
+    let savedEmpty = try XCTUnwrap(emptyB1.loadPersistedUpgradeBaseline())
+    XCTAssertTrue(savedEmpty.musicFileHashes.isEmpty)
+
+    // Close DB and reopen brand-new SandboxLayoutManager + LibraryStore simulating full process restart
+    store.close()
+    layout = try SandboxLayoutManager(customRootURL: tempRoot)
+    store = try LibraryStore(layout: layout)
+    scanner = IncrementalScanner(layout: layout, store: store)
+    cueEngine = CueTransformEngine(layout: layout, store: store)
+    seeder = SyntheticFixtureSeeder(layout: layout)
+
+    // Reopen on same Build 1 -> baseline must still be persisted intact
+    let (reopenedB1, _) = makeCoordinator(buildNumber: "1")
+    XCTAssertNil(reopenedB1.lastUpgradeEvaluation)
+    XCTAssertEqual(reopenedB1.loadPersistedUpgradeBaseline(), savedEmpty)
+
+    // Reopen on Build 2 with still-empty library -> PASS
+    let (emptyB2, _) = makeCoordinator(buildNumber: "2")
+    let emptyEval = try XCTUnwrap(emptyB2.lastUpgradeEvaluation)
+    XCTAssertTrue(emptyEval.passed)
+    XCTAssertEqual(emptyEval.fileCountBefore, 0)
+    XCTAssertEqual(emptyEval.fileCountAfter, 0)
+    XCTAssertTrue(emptyEval.musicFilesExactMatch)
+
+    // Part B: Populated library cross-restart persistence + database-only mutation detection
+    _ = emptyB2.resetEntireSession()
+    _ = try seeder.seedCoreFixtures()
+    _ = try scanner.runScan(trigger: "ft09_cross_restart_populated")
+    let (popB1, _) = makeCoordinator(buildNumber: "1")
+    _ = popB1.submitStorageAndPrepareUpgrade(storageChoice: "pass", offloadChoice: "delete_only")
+    let savedPop = try XCTUnwrap(popB1.loadPersistedUpgradeBaseline())
+    XCTAssertGreaterThanOrEqual(savedPop.musicFileHashes.count, 10)
+
+    // Full process restart (close DB, recreate all objects)
+    store.close()
+    layout = try SandboxLayoutManager(customRootURL: tempRoot)
+    store = try LibraryStore(layout: layout)
+    scanner = IncrementalScanner(layout: layout, store: store)
+    cueEngine = CueTransformEngine(layout: layout, store: store)
+    seeder = SyntheticFixtureSeeder(layout: layout)
+
+    // Mutate ONLY SQLite (create a playlist) while keeping every audio file byte-for-byte identical
+    _ = try store.createPlaylist(name: "Unexpected Post-Baseline Playlist")
+
+    let (popB2, _) = makeCoordinator(buildNumber: "2")
+    let dbOnlyEval = try XCTUnwrap(popB2.lastUpgradeEvaluation)
+    XCTAssertFalse(dbOnlyEval.passed)
+    XCTAssertTrue(dbOnlyEval.musicFilesExactMatch, "Music files must still verify 100% identical")
+    XCTAssertTrue(dbOnlyEval.databaseChanged, "Database-only change must be flagged")
+    XCTAssertEqual(dbOnlyEval.failureCategories, ["database_changed"])
+  }
+
+  func testFT09_UpgradeIntegrityRejectsLegacyBaselineWithoutFileHashes() throws {
+    _ = try seeder.seedCoreFixtures()
+    _ = try scanner.runScan(trigger: "ft09_legacy_init")
+    let (coordB1, _) = makeCoordinator(buildNumber: "1")
+    _ = coordB1.submitStorageAndPrepareUpgrade(storageChoice: "pass", offloadChoice: "delete_only")
+
+    // Delete ft09-upgrade-baseline.json to simulate an old Build 1 session that only saved file count
+    try FileManager.default.removeItem(at: coordB1.upgradeBaselineURL)
+
+    let (coordB2, _) = makeCoordinator(buildNumber: "2")
+    let eval = try XCTUnwrap(coordB2.lastUpgradeEvaluation)
+    XCTAssertFalse(eval.passed, "Legacy count-only baseline must NEVER falsely pass")
+    XCTAssertEqual(eval.failureCategories, ["legacy_baseline_missing_hashes"])
+  }
+
   // MARK: - Helper: Create ALAC (.m4a) CUE Image Pair via CoreAudio ExtAudioFile
 
   private func seedAlacCuePair(in dir: URL, baseName: String) throws {

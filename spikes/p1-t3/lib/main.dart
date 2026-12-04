@@ -745,21 +745,25 @@ class _GuidedVerifyPageState extends State<GuidedVerifyPage>
       case 'complete':
       default:
         final upSummary = _state['upgradeSummary']?.toString();
+        final upFailed = _state['upgradePassed'] == false;
         return _stageShell(
-          icon: Icons.check_circle_rounded,
-          iconColor: const Color(0xFF1E7E34),
-          title: '全部测试流程已完成！',
+          icon: upFailed ? Icons.error_rounded : Icons.check_circle_rounded,
+          iconColor: upFailed ? Colors.red.shade700 : const Color(0xFF1E7E34),
+          title: upFailed ? '测试流程结束（发现异常项）' : '全部测试流程已完成！',
           children: [
             if (upSummary != null) ...[
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF7EE),
+                  color: upFailed ? const Color(0xFFFFECEC) : const Color(0xFFEAF7EE),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   upSummary,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF1B5E20)),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: upFailed ? Colors.red.shade800 : const Color(0xFF1B5E20),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

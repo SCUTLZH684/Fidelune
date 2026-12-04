@@ -1,5 +1,48 @@
 import Foundation
 
+struct UpgradeBaselineSnapshot: Codable, Equatable {
+  let baselineVersion: Int
+  let buildNumber: String
+  let capturedAt: String
+  let organizationDigest: String
+  let activeTrackCount: Int
+  let musicFileHashes: [String: String]
+}
+
+struct UpgradeRenamedFile: Codable, Equatable {
+  let oldPath: String
+  let newPath: String
+  let sha256: String
+}
+
+struct UpgradeModifiedFile: Codable, Equatable {
+  let relativePath: String
+  let beforeSha256: String
+  let afterSha256: String
+}
+
+struct UpgradeIntegrityEvaluation: Codable, Equatable {
+  let passed: Bool
+  let baselineVersion: Int
+  let oldBuild: String
+  let newBuild: String
+  let databaseDigestBefore: String
+  let databaseDigestAfter: String
+  let databaseDigestMatch: Bool
+  let activeTracksBefore: Int
+  let activeTracksAfter: Int
+  let activeTracksMatch: Bool
+  let databaseChanged: Bool
+  let fileCountBefore: Int
+  let fileCountAfter: Int
+  let musicFilesExactMatch: Bool
+  let addedPaths: [String]
+  let removedPaths: [String]
+  let renamedFiles: [UpgradeRenamedFile]
+  let modifiedFiles: [UpgradeModifiedFile]
+  let failureCategories: [String]
+}
+
 struct GuidedCheckItem: Codable {
   let id: String
   let title: String
@@ -57,9 +100,12 @@ final class GuidedVerificationCoordinator {
   private let seeder: SyntheticFixtureSeeder
 
   private let currentLaunchId = UUID().uuidString.lowercased()
+  private let buildNumberProvider: () -> String
   private let stateURL: URL
+  let upgradeBaselineURL: URL
   private let lock = NSLock()
   private var state: GuidedSessionState
+  private(set) var lastUpgradeEvaluation: UpgradeIntegrityEvaluation?
 
   init(
     layout: SandboxLayoutManager,
@@ -68,7 +114,10 @@ final class GuidedVerificationCoordinator {
     cueEngine: CueTransformEngine,
     lockProbe: LockScreenAndMonitorProbe,
     reporter: DiagnosticsReporter,
-    seeder: SyntheticFixtureSeeder
+    seeder: SyntheticFixtureSeeder,
+    buildNumberProvider: @escaping () -> String = {
+      Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    }
   ) {
     self.layout = layout
     self.store = store
@@ -77,7 +126,9 @@ final class GuidedVerificationCoordinator {
     self.lockProbe = lockProbe
     self.reporter = reporter
     self.seeder = seeder
+    self.buildNumberProvider = buildNumberProvider
     self.stateURL = layout.diagnosticsURL.appendingPathComponent("guided-session.json")
+    self.upgradeBaselineURL = layout.diagnosticsURL.appendingPathComponent("ft09-upgrade-baseline.json")
     self.state = Self.loadState(from: stateURL) ?? Self.initialState()
     handleLaunchTransitions()
   }
@@ -155,7 +206,132 @@ final class GuidedVerificationCoordinator {
   }
 
   private func currentBuildNumber() -> String {
-    Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    buildNumberProvider()
+  }
+
+  func captureAndPersistUpgradeBaseline() throws -> UpgradeBaselineSnapshot {
+    let digest = try store.organizationDigest()
+    let counts = try store.quickReadHealthCheck()
+    let fileHashes = try layout.sha256AllMusicAudioFiles()
+    let baseline = UpgradeBaselineSnapshot(
+      baselineVersion: 2,
+      buildNumber: currentBuildNumber(),
+      capturedAt: ISO8601DateFormatter().string(from: Date()),
+      organizationDigest: digest,
+      activeTrackCount: counts["tracks_active"] ?? 0,
+      musicFileHashes: fileHashes
+    )
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    let data = try encoder.encode(baseline)
+    try data.write(to: upgradeBaselineURL, options: .atomic)
+    try? layout.fileManager.setAttributes(
+      [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+      ofItemAtPath: upgradeBaselineURL.path
+    )
+    return baseline
+  }
+
+  func loadPersistedUpgradeBaseline() -> UpgradeBaselineSnapshot? {
+    guard let data = try? Data(contentsOf: upgradeBaselineURL) else { return nil }
+    return try? JSONDecoder().decode(UpgradeBaselineSnapshot.self, from: data)
+  }
+
+  func evaluateUpgradeIntegrity(
+    baseline: UpgradeBaselineSnapshot,
+    newBuild: String
+  ) throws -> UpgradeIntegrityEvaluation {
+    let counts = try store.quickReadHealthCheck()
+    let currentDigest = try store.organizationDigest()
+    let currentActiveTracks = counts["tracks_active"] ?? 0
+    let currentHashes = try layout.sha256AllMusicAudioFiles()
+
+    let beforeHashes = baseline.musicFileHashes
+    var modified: [UpgradeModifiedFile] = []
+    var rawRemoved: [String] = []
+    var rawAdded: [String] = []
+
+    for path in beforeHashes.keys.sorted() {
+      let oldHash = beforeHashes[path]!
+      if let newHash = currentHashes[path] {
+        if newHash != oldHash {
+          modified.append(UpgradeModifiedFile(
+            relativePath: path,
+            beforeSha256: oldHash,
+            afterSha256: newHash
+          ))
+        }
+      } else {
+        rawRemoved.append(path)
+      }
+    }
+
+    for path in currentHashes.keys.sorted() where beforeHashes[path] == nil {
+      rawAdded.append(path)
+    }
+
+    // Pair removed & added paths that have identical SHA-256 as path changes (renames/moves).
+    var addedByHash: [String: [String]] = [:]
+    for p in rawAdded {
+      if let h = currentHashes[p] {
+        addedByHash[h, default: []].append(p)
+      }
+    }
+
+    var renamed: [UpgradeRenamedFile] = []
+    var remainingRemoved: [String] = []
+    var matchedAdded: Set<String> = []
+
+    for oldPath in rawRemoved {
+      if let h = beforeHashes[oldPath],
+         var candidates = addedByHash[h],
+         !candidates.isEmpty {
+        let newPath = candidates.removeFirst()
+        addedByHash[h] = candidates
+        matchedAdded.insert(newPath)
+        renamed.append(UpgradeRenamedFile(oldPath: oldPath, newPath: newPath, sha256: h))
+      } else {
+        remainingRemoved.append(oldPath)
+      }
+    }
+
+    let remainingAdded = rawAdded.filter { !matchedAdded.contains($0) }
+
+    let dbDigestMatch = (currentDigest == baseline.organizationDigest)
+    let activeTracksMatch = (currentActiveTracks == baseline.activeTrackCount)
+    let dbChanged = !dbDigestMatch || !activeTracksMatch
+    let musicExactMatch = (currentHashes == beforeHashes)
+
+    var categories: [String] = []
+    if dbChanged { categories.append("database_changed") }
+    if !remainingAdded.isEmpty { categories.append("files_added") }
+    if !remainingRemoved.isEmpty { categories.append("files_removed") }
+    if !renamed.isEmpty { categories.append("path_changed") }
+    if !modified.isEmpty { categories.append("content_changed") }
+
+    let passed = dbDigestMatch && activeTracksMatch && musicExactMatch
+
+    return UpgradeIntegrityEvaluation(
+      passed: passed,
+      baselineVersion: baseline.baselineVersion,
+      oldBuild: baseline.buildNumber,
+      newBuild: newBuild,
+      databaseDigestBefore: baseline.organizationDigest,
+      databaseDigestAfter: currentDigest,
+      databaseDigestMatch: dbDigestMatch,
+      activeTracksBefore: baseline.activeTrackCount,
+      activeTracksAfter: currentActiveTracks,
+      activeTracksMatch: activeTracksMatch,
+      databaseChanged: dbChanged,
+      fileCountBefore: beforeHashes.count,
+      fileCountAfter: currentHashes.count,
+      musicFilesExactMatch: musicExactMatch,
+      addedPaths: remainingAdded,
+      removedPaths: remainingRemoved,
+      renamedFiles: renamed,
+      modifiedFiles: modified,
+      failureCategories: categories
+    )
   }
 
   // MARK: - Automatic Wakeup Checks on App Launch (Cold Restart & Build 2 Upgrade)
@@ -222,47 +398,120 @@ final class GuidedVerificationCoordinator {
     do {
       let storage = layout.captureStorageSnapshot(label: "ft09_after_upgrade_b\(newBuild)")
       reporter.appendStorageSnapshot(storage)
-      let counts = try store.quickReadHealthCheck()
-      let digest = try store.organizationDigest()
-      let audioCount = try layout.sha256AllMusicAudioFiles().count
+
+      guard let baseline = loadPersistedUpgradeBaseline(), baseline.baselineVersion >= 2 else {
+        let legacyEval = UpgradeIntegrityEvaluation(
+          passed: false,
+          baselineVersion: 1,
+          oldBuild: oldBuild,
+          newBuild: newBuild,
+          databaseDigestBefore: state.preUpgradeDigest ?? "",
+          databaseDigestAfter: (try? store.organizationDigest()) ?? "",
+          databaseDigestMatch: false,
+          activeTracksBefore: state.preUpgradeActiveTracks ?? -1,
+          activeTracksAfter: (try? store.quickReadHealthCheck()["tracks_active"]) ?? -1,
+          activeTracksMatch: false,
+          databaseChanged: false,
+          fileCountBefore: state.preUpgradeAudioCount ?? -1,
+          fileCountAfter: (try? layout.sha256AllMusicAudioFiles().count) ?? -1,
+          musicFilesExactMatch: false,
+          addedPaths: [],
+          removedPaths: [],
+          renamedFiles: [],
+          modifiedFiles: [],
+          failureCategories: ["legacy_baseline_missing_hashes"]
+        )
+        let msg = "升级前快照来自旧版测试包，缺少逐文件完整性校验基线。请使用新版第 1 版重新开始测试。"
+        lock.lock()
+        lastUpgradeEvaluation = legacyEval
+        state.upgradeChecked = true
+        state.upgradePassed = false
+        state.upgradeSummary = msg
+        state.stage = "complete"
+        state.currentStepIndex = 6
+        state.bannerMessage = msg
+        state.bannerIsError = true
+        updateCheckUnlocked(
+          id: "upgrade_overwrite_manual",
+          status: "fail",
+          summary: "旧版基线缺少逐文件校验信息，请用新版重测"
+        )
+        saveStateUnlocked()
+        lock.unlock()
+
+        reporter.recordCaseResult(
+          caseId: "FT-09",
+          status: "FAIL",
+          summary: "overwrite \(oldBuild)->\(newBuild): legacy_baseline_missing_hashes (must re-run from new Build 1)",
+          details: [
+            "old_build": oldBuild,
+            "new_build": newBuild,
+            "failure_categories": ["legacy_baseline_missing_hashes"],
+            "offload_observation": state.obsOffloadEntry ?? "not_recorded",
+          ]
+        )
+        return
+      }
+
+      let eval = try evaluateUpgradeIntegrity(baseline: baseline, newBuild: newBuild)
+
+      let summaryText: String
+      let checkSummary: String
+      if eval.passed {
+        summaryText = "已检测到升级到新版（第 \(newBuild) 版），全部音乐文件逐一校验及曲库整理数据 100% 完整保留！"
+        checkSummary = "覆盖升级后逐文件校验与曲库数据 100% 完好（共 \(eval.fileCountAfter) 个文件）"
+      } else {
+        var reasons: [String] = []
+        if eval.databaseChanged { reasons.append("曲库记录有变化") }
+        if !eval.addedPaths.isEmpty { reasons.append("新增 \(eval.addedPaths.count) 个文件") }
+        if !eval.removedPaths.isEmpty { reasons.append("缺少 \(eval.removedPaths.count) 个文件") }
+        if !eval.renamedFiles.isEmpty { reasons.append("\(eval.renamedFiles.count) 个文件路径变动") }
+        if !eval.modifiedFiles.isEmpty { reasons.append("\(eval.modifiedFiles.count) 个文件内容被修改") }
+        let reasonStr = reasons.isEmpty ? "数据不一致" : reasons.joined(separator: "、")
+        summaryText = "检测到升级前后存在差异：\(reasonStr)，详情已完整记录到验收报告中。"
+        checkSummary = "覆盖升级核验未通过：\(reasonStr)"
+      }
 
       lock.lock()
-      let expDigest = state.preUpgradeDigest
-      let expAudio = state.preUpgradeAudioCount
-      let expActive = state.preUpgradeActiveTracks
-      let passed = (digest == expDigest) && (audioCount == expAudio) && ((counts["tracks_active"] ?? -1) == expActive)
-      let summaryText = passed
-        ? "已检测到升级到新版（第 \(newBuild) 版），全部音乐和曲库整理数据 100% 完整保留！"
-        : "检测到升级前后数据存在差异，已完整记录到报告中。"
-
+      lastUpgradeEvaluation = eval
       state.upgradeChecked = true
-      state.upgradePassed = passed
+      state.upgradePassed = eval.passed
       state.upgradeSummary = summaryText
       state.stage = "complete"
       state.currentStepIndex = 6
       state.bannerMessage = summaryText
-      state.bannerIsError = !passed
+      state.bannerIsError = !eval.passed
       updateCheckUnlocked(
         id: "upgrade_overwrite_manual",
-        status: passed ? "pass" : "fail",
-        summary: passed ? "覆盖升级后数据 100% 完好" : "覆盖升级前后数据有差异"
+        status: eval.passed ? "pass" : "fail",
+        summary: checkSummary
       )
       saveStateUnlocked()
       lock.unlock()
 
       reporter.recordCaseResult(
         caseId: "FT-09",
-        status: passed ? "PASS" : "FAIL",
-        summary: "overwrite \(oldBuild)->\(newBuild): digestMatch=\(digest == expDigest), audioCount=\(audioCount)/\(expAudio ?? -1), activeTracks=\(counts["tracks_active"] ?? -1)/\(expActive ?? -1)",
+        status: eval.passed ? "PASS" : "FAIL",
+        summary: "overwrite \(eval.oldBuild)->\(eval.newBuild): dbMatch=\(!eval.databaseChanged), filesExact=\(eval.musicFilesExactMatch) (\(eval.fileCountAfter)/\(eval.fileCountBefore)), added=\(eval.addedPaths.count), removed=\(eval.removedPaths.count), renamed=\(eval.renamedFiles.count), modified=\(eval.modifiedFiles.count), categories=\(eval.failureCategories.joined(separator: ","))",
         details: [
-          "old_build": oldBuild,
-          "new_build": newBuild,
-          "digest_before": expDigest ?? "",
-          "digest_after": digest,
-          "audio_before": expAudio ?? -1,
-          "audio_after": audioCount,
-          "active_before": expActive ?? -1,
-          "active_after": counts["tracks_active"] ?? -1,
+          "baseline_version": eval.baselineVersion,
+          "old_build": eval.oldBuild,
+          "new_build": eval.newBuild,
+          "database_digest_before": eval.databaseDigestBefore,
+          "database_digest_after": eval.databaseDigestAfter,
+          "database_digest_match": eval.databaseDigestMatch,
+          "active_tracks_before": eval.activeTracksBefore,
+          "active_tracks_after": eval.activeTracksAfter,
+          "active_tracks_match": eval.activeTracksMatch,
+          "database_changed": eval.databaseChanged,
+          "file_count_before": eval.fileCountBefore,
+          "file_count_after": eval.fileCountAfter,
+          "music_files_exact_match": eval.musicFilesExactMatch,
+          "added_paths": eval.addedPaths,
+          "removed_paths": eval.removedPaths,
+          "renamed_paths": eval.renamedFiles.map { ["old_path": $0.oldPath, "new_path": $0.newPath, "sha256": $0.sha256] },
+          "modified_paths": eval.modifiedFiles.map { ["relative_path": $0.relativePath, "before_sha256": $0.beforeSha256, "after_sha256": $0.afterSha256] },
+          "failure_categories": eval.failureCategories,
           "offload_observation": state.obsOffloadEntry ?? "not_recorded",
         ]
       )
@@ -301,6 +550,7 @@ final class GuidedVerificationCoordinator {
 
     // Ensure clean synthetic workspace so repeated runs are deterministic
     clearSyntheticTestWorkspace()
+    try? layout.fileManager.removeItem(at: upgradeBaselineURL)
 
     // ---- 1. FT-01: Music Root, Backup Exclusion, Core Fixtures, Full Scan, Zero Modification ----
     onProgress("正在检查音乐文件夹并生成安全测试音频…", 0.08)
@@ -1140,20 +1390,24 @@ final class GuidedVerificationCoordinator {
       reporter.logEvent(caseId: "FT-09", event: "offload_env_limited", payload: ["note": "Free sideload shows Delete App only, no Offload button (R-01)"])
     }
 
-    // Snapshot Build 1 baseline before user installs Build 2 over it!
+    // Snapshot Build 1 per-file SHA-256 + DB baseline before user installs Build 2 over it!
     do {
-      let digest = try store.organizationDigest()
-      let counts = try store.quickReadHealthCheck()
-      let audioCount = try layout.sha256AllMusicAudioFiles().count
-      let curBuild = currentBuildNumber()
+      let baseline = try captureAndPersistUpgradeBaseline()
+      reporter.logEvent(caseId: "FT-09", event: "upgrade_baseline_captured", payload: [
+        "baseline_version": baseline.baselineVersion,
+        "build_number": baseline.buildNumber,
+        "file_count": baseline.musicFileHashes.count,
+        "active_tracks": baseline.activeTrackCount,
+        "organization_digest": baseline.organizationDigest,
+      ])
 
       lock.lock()
       state.obsStorageNormal = storageChoice
       state.obsOffloadEntry = offloadChoice
-      state.preUpgradeBuildNumber = curBuild
-      state.preUpgradeDigest = digest
-      state.preUpgradeAudioCount = audioCount
-      state.preUpgradeActiveTracks = counts["tracks_active"] ?? 0
+      state.preUpgradeBuildNumber = baseline.buildNumber
+      state.preUpgradeDigest = baseline.organizationDigest
+      state.preUpgradeAudioCount = baseline.musicFileHashes.count
+      state.preUpgradeActiveTracks = baseline.activeTrackCount
 
       let restartOk = state.coldRestartPassed == true
       let restartUiStatus: String
@@ -1211,8 +1465,10 @@ final class GuidedVerificationCoordinator {
     lockProbe.stopPlayback()
     lockProbe.stopDirectoryMonitors()
     clearSyntheticTestWorkspace()
+    try? layout.fileManager.removeItem(at: upgradeBaselineURL)
     reporter.resetAll()
     lock.lock()
+    lastUpgradeEvaluation = nil
     state = Self.initialState()
     saveStateUnlocked()
     lock.unlock()
