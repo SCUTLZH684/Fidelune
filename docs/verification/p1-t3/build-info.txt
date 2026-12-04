@@ -1,4 +1,4 @@
-commit=a314f397ce6eaeed5deeb897d85d4e1e369fdf1f
+commit=a368bf749f8f6f1fbda53a86a0fcf9eeb42eb44f
 runner_image=macos15 20260824.0482.1
 ProductName:		macOS
 ProductVersion:		15.7.9
@@ -22,10 +22,10 @@ archs=arm64
 file_sharing_enabled=true
 open_in_place=true
 background_modes_0=audio
-runner_uuid=F603CA8A-AF53-38D4-B718-36C8757698F3
- 6728367 Fidelune-P1T3-Build1-unsigned.ipa
-5c0eddb4ef145358c67cef0ad0b64e80ea48462100895d44fe096ff0269d59c3  Fidelune-P1T3-Build1-unsigned.ipa
-a344770a1de5a24977037f911f25beec7136bc314641809bacee5d2ab5c7e387  fidelune-p1t3-build1-dsyms.zip
+runner_uuid=F1CFF3AC-686D-3988-A8BB-F396D239A715
+ 6746837 Fidelune-P1T3-Build1-unsigned.ipa
+57eb67ed4092788cd33c4a2d315e0b5a08b3df3eba1a2061523ec4d25e621b30  Fidelune-P1T3-Build1-unsigned.ipa
+f04d16438e7a9b8b4cfe3f1a5ea08eb641597365ba56838662edf5da0acbd3eb  fidelune-p1t3-build1-dsyms.zip
 
 --- Build 2 ---
 bundle_id=io.github.scutlzh684.fideluneP1t3
@@ -36,7 +36,7 @@ archs=arm64
 file_sharing_enabled=true
 open_in_place=true
 background_modes_0=audio
-runner_uuid=F03A9A1F-5432-3EEC-B86F-7788737EB9AC
- 6728365 Fidelune-P1T3-Build2-unsigned.ipa
-ce0dc5507173b43ccc68530f940b87b9dd35830280ce821707913ac1bbd3bb67  Fidelune-P1T3-Build2-unsigned.ipa
-7a8117ed1804f8903b9550c974b457bb295b0d95dd6aa0737354b86354027694  fidelune-p1t3-build2-dsyms.zip
+runner_uuid=9AB3C1FC-F4E6-3188-A7E2-2F0F646F3A67
+ 6746837 Fidelune-P1T3-Build2-unsigned.ipa
+10fe4c361df98a5da579878ffd6784e760a58fdc5cf8493cb162d1d01c4c13d3  Fidelune-P1T3-Build2-unsigned.ipa
+13b1a2a62794aa2fed9ac5d5ddf0b789bd5b6c353e8f207f2fb48ef45343d245  fidelune-p1t3-build2-dsyms.zip

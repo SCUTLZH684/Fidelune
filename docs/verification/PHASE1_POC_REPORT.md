@@ -77,25 +77,28 @@ P1-T1 的云构建、免费签装、真机运行、覆盖安装、主动延期�
 
 ### 云端自动化验证与未签名 IPA 交付
 
-**自动化验证实测通过。** 提交 `a314f397ce6eaeed5deeb897d85d4e1e369fdf1f`（极简引导式向导版）在 GitHub Actions [`47328636856`](https://github.com/SCUTLZH684/Fidelune/actions/runs/47328636856)（`macos-15-intel`，macOS 15.7.9 `24G830`，Xcode 26.3 `17C529`，iPhoneOS SDK 26.2，Flutter 3.44.0，Dart 3.12.0）全链路通过：
+**自动化验证实测通过。** 提交 `a368bf749f8f6f1fbda53a86a0fcf9eeb42eb44f`（含 `9692955` FT-09 逐文件 SHA-256 升级校验修复）在 GitHub Actions [`47347707552`](https://github.com/SCUTLZH684/Fidelune/actions/runs/47347707552)（`macos-15-intel`，macOS 15.7.9 `24G830`，Xcode 26.3 `17C529`，iPhoneOS SDK 26.2，Flutter 3.44.0，Dart 3.12.0）全链路通过：
 
 - **Python 素材生成单测**：通过确定性、SHA-256 清单、同字节覆写样本与 500 个 4 KB 微型 WAV 校验，并生成含 `ffmpeg` 多格式素材的 `fixtures-p1t3.zip`。
 - **Flutter 静态检查与 Widget 测试**：`flutter pub get --enforce-lockfile`（锁文件 SHA-256 `dd2633a64a69c47d57d6fb26584b103be0ca955334f5c09328d73ef44d94bef9`）、`flutter analyze` 0 告警、`test/p1_t3_ui_test.dart` 通过（验证极简无术语向导流程、删除原文件二次确认拦截与报告导出）。
 - **无损 FLAC 编解码选型落地（解决 `R-03`）**：固定校验 Xiph 官方 `libFLAC 1.5.0`（BSD-3-Clause，tarball SHA-256 `f2c1c76592a82ffff8413ba3c4a1299b6c7ab06c734dee03fd88630485c2b920`），交叉编译为 `ios-arm64` + `ios-arm64_x86_64-simulator` 静态 `Flac.xcframework`，与纯 Swift 流式 WAV 及 Apple CoreAudio `ExtAudioFile` ALAC 共同支撑 CUE 无损拆分与重新合并。
-- **iOS Simulator `RunnerTests`（9/9 通过，0 失败，58.690 秒）**：
+- **iOS Simulator `RunnerTests`（15/15 通过，0 失败，207.450 秒）**：
   - `FT-01`：`Documents/Music/` 排除 iCloud 备份生效、`Documents/` 零内部数据库泄漏、坏/空文件安全跳过、原音频扫描前后 SHA-256 0 字节改写、非音乐目录零音频拷贝残留。
   - `FT-02`：两个同名「马勒第三交响曲」目录严格维持 2 个独立 `album_id`；多维分类按专辑展示且仅显示匹配曲目；精确 `Int64` 字节存储；2 轮无变化重扫 5 项计数器满足 `file_content_opens = 0`、`metadata_parse_count = 0`、`artwork_decode_count = 0`、`RedundantParseRate = 0%`（含 `corrupt_unreadable` 墓碑防重复打开坏文件）；曲目 C 重打标签 `metadata_parse_count = 1` 且保留 `track_id`；曲目 D 严格同字节覆写触发 `replaced_conflict` 防误关联保护。
   - `FT-03`：四类文件操作严格隔离（物理移动零重解析保逻辑组织；逻辑移动零物理触碰；从曲库移除保留原文件、重扫不回流且支持显式重加；删除原文件未确认拦截、确认后物理删除）。
   - `FT-04`：歌单与收藏以 `Music/` 相对路径独立导出（零容器绝对路径），同结构恢复 100% 准确且保顺序；外部改路径破坏条目如实报错跳过、0 误关联。
   - `FT-05`：CUE 多编码（含 GB18030/GBK）、`INDEX 00` 与非 CDDA 舍入标记通过；未拆分整轨单曲操作被 `CUE_SPLIT_REQUIRED` 拦截；空间不足与校验失败注入均安全回滚保原件且 `tmp = 0 B`；**WAV、FLAC（`libFLAC 1.5.0`）、ALAC 三种格式拆分与重新合并均实测 `frameDelta = 0`、PCM SHA-256 100% 逐样本一致、旧文件互斥删除、`tmp = 0 B`、歌单与收藏 `track_id` 100% 保留**。
-  - `FT-07`：500 微型 WAV 扫描 30%（150 首）中断后 0 误标缺失、续扫前 150 首 0 重解析、500 首无变化重扫 `opens = 0`、`Stage A = 259 ms`；前台快照 Diff 增删改名检出率 100%。
+  - `FT-07`：500 微型 WAV 扫描 30%（150 首）中断后 0 误标缺失、续扫前 150 首 0 重解析、500 首无变化重扫 `opens = 0`、`Stage A = 357 ms`；前台快照 Diff 增删改名检出率 100%。
   - `FT-08`：3 首同 2000×2000 大封面 FLAC（`5,049,110 B`）仅解码 1 次、缓存缩略图仅 1 份 `146,531 B`（节省 97.10%）；5 轮连续重扫 0 重复解析且 `S_extra` 增长 ≤ 64 KB；一键清缓存后 `Caches = 0 B`、音频与索引 100% 完好且缩略图可按需重建。
+  - `FT-09`（6 项自动化校验全部通过）：升级前持久化 `Documents/Music/` 内全部受支持音频与 `.cue` 的 `relative_path -> SHA-256` 映射（v2 基线）以及数据库摘要与有效曲目数；覆盖升级后逐项比对，实测准确覆盖「完全一致通过」「文件数与大小不变但内容被篡改（`content_changed`）」「同时增/删/改名/改内容（`files_added`/`files_removed`/`path_changed`/`content_changed`）」「数据库摘要未变但文件增删」「空曲库与有曲库跨重启持久化及纯数据库变化（`database_changed`）」「旧版无哈希快照拒绝假通过（`legacy_baseline_missing_hashes`）」。
   - **引导编排端到端（`testGuidedCoordinator`）**：验证一键全自动核心套件、删除二次确认取消→确认流、中文样本文档外改同步与跨重启报告持久化导出全部通过。
+
+> **重要提醒**：必须使用下方新版 `Build 1` 重新开始真机验收；旧版 `Build 1` 保存的升级前快照不包含逐文件 SHA-256 基线，不能用于新版 `FT-09` 验收。
 
 | 构建 | 版本 / 构建号 | IPA 字节数 | IPA SHA-256 | Runner UUID |
 | --- | --- | ---: | --- | --- |
-| Build 1 | `0.1.0 (1)` | `6728367` | `5c0eddb4ef145358c67cef0ad0b64e80ea48462100895d44fe096ff0269d59c3` | `F603CA8A-AF53-38D4-B718-36C8757698F3` |
-| Build 2 | `0.1.0 (2)` | `6728365` | `ce0dc5507173b43ccc68530f940b87b9dd35830280ce821707913ac1bbd3bb67` | `F03A9A1F-5432-3EEC-B86F-7788737EB9AC` |
+| Build 1 | `0.1.0 (1)` | `6746837` | `57eb67ed4092788cd33c4a2d315e0b5a08b3df3eba1a2061523ec4d25e621b30` | `F1CFF3AC-686D-3988-A8BB-F396D239A715` |
+| Build 2 | `0.1.0 (2)` | `6746837` | `10fe4c361df98a5da579878ffd6784e760a58fdc5cf8493cb162d1d01c4c13d3` | `9AB3C1FC-F4E6-3188-A7E2-2F0F646F3A67` |
 
 ### iPhone 17 真机待测项（`[待真机验证]`，尚未完成）
 

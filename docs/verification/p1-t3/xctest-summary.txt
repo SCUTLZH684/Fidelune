@@ -1,29 +1,41 @@
-Test Suite 'All tests' started at 2026-12-04 11:59:09.494.
-Test Suite 'RunnerTests.xctest' started at 2026-12-04 11:59:09.496.
-Test Suite 'RunnerTests' started at 2026-12-04 11:59:09.496.
+Test Suite 'All tests' started at 2026-12-04 14:01:44.881.
+Test Suite 'RunnerTests.xctest' started at 2026-12-04 14:01:44.883.
+Test Suite 'RunnerTests' started at 2026-12-04 14:01:44.883.
 Test Case '-[RunnerTests.RunnerTests testFT01_SingleMusicRootBackupExclusionZeroModificationAndCorruptSkip]' started.
-Test Case '-[RunnerTests.RunnerTests testFT01_SingleMusicRootBackupExclusionZeroModificationAndCorruptSkip]' passed (7.659 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT01_SingleMusicRootBackupExclusionZeroModificationAndCorruptSkip]' passed (17.332 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT02_FourWayIdentityZeroRedundantParseSameTitleAlbumsAndSameByteOverwrite]' started.
-Test Case '-[RunnerTests.RunnerTests testFT02_FourWayIdentityZeroRedundantParseSameTitleAlbumsAndSameByteOverwrite]' passed (6.126 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT02_FourWayIdentityZeroRedundantParseSameTitleAlbumsAndSameByteOverwrite]' passed (14.979 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT03_FourStrictFileOperations]' started.
-Test Case '-[RunnerTests.RunnerTests testFT03_FourStrictFileOperations]' passed (6.918 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT03_FourStrictFileOperations]' passed (8.428 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT04_PlaylistFavoritesExportRestoreAndTamperBoundary]' started.
-Test Case '-[RunnerTests.RunnerTests testFT04_PlaylistFavoritesExportRestoreAndTamperBoundary]' passed (6.305 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT04_PlaylistFavoritesExportRestoreAndTamperBoundary]' passed (7.428 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT05_CueParserEncodingsAndPregapAndRounding]' started.
-Test Case '-[RunnerTests.RunnerTests testFT05_CueParserEncodingsAndPregapAndRounding]' passed (0.047 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT05_CueParserEncodingsAndPregapAndRounding]' passed (73.919 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT05_CueSplitMergeBitExactWavAndFlacAndAlacAndRollback]' started.
-Test Case '-[RunnerTests.RunnerTests testFT05_CueSplitMergeBitExactWavAndFlacAndAlacAndRollback]' passed (5.721 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT05_CueSplitMergeBitExactWavAndFlacAndAlacAndRollback]' passed (8.690 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT07_Bulk500ScanInterruptRecoveryAndForegroundSnapshotDiff]' started.
-FT-07_METRIC bulk500_stage_a_enum_ms=259
-Test Case '-[RunnerTests.RunnerTests testFT07_Bulk500ScanInterruptRecoveryAndForegroundSnapshotDiff]' passed (3.306 seconds).
+FT-07_METRIC bulk500_stage_a_enum_ms=357
+Test Case '-[RunnerTests.RunnerTests testFT07_Bulk500ScanInterruptRecoveryAndForegroundSnapshotDiff]' passed (6.124 seconds).
 Test Case '-[RunnerTests.RunnerTests testFT08_ArtworkDedupFiveRoundRegressionAndCacheClear]' started.
 FT-08_METRIC raw_cover_bytes=5049110 cached_thumb_bytes=146531
-Test Case '-[RunnerTests.RunnerTests testFT08_ArtworkDedupFiveRoundRegressionAndCacheClear]' passed (5.626 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT08_ArtworkDedupFiveRoundRegressionAndCacheClear]' passed (10.709 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityAddedRemovedAndRenamed]' started.
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityAddedRemovedAndRenamed]' passed (8.559 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityEmptyLibraryAndCrossRestartBaselinePersistence]' started.
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityEmptyLibraryAndCrossRestartBaselinePersistence]' passed (8.507 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityExactMatch]' started.
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityExactMatch]' passed (7.473 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityFileCountChangedWhileDatabaseDigestUnchanged]' started.
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityFileCountChangedWhileDatabaseDigestUnchanged]' passed (5.995 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityRejectsLegacyBaselineWithoutFileHashes]' started.
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegrityRejectsLegacyBaselineWithoutFileHashes]' passed (6.279 seconds).
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegritySameCountContentModified]' started.
+Test Case '-[RunnerTests.RunnerTests testFT09_UpgradeIntegritySameCountContentModified]' passed (6.710 seconds).
 Test Case '-[RunnerTests.RunnerTests testGuidedCoordinatorAutomatedSuiteDeleteConfirmFilesSyncAndReportExport]' started.
-Test Case '-[RunnerTests.RunnerTests testGuidedCoordinatorAutomatedSuiteDeleteConfirmFilesSyncAndReportExport]' passed (16.983 seconds).
-Test Suite 'RunnerTests' passed at 2026-12-04 12:00:08.197.
-	 Executed 9 tests, with 0 failures (0 unexpected) in 58.690 (58.701) seconds
-Test Suite 'RunnerTests.xctest' passed at 2026-12-04 12:00:08.200.
-	 Executed 9 tests, with 0 failures (0 unexpected) in 58.690 (58.704) seconds
-Test Suite 'All tests' passed at 2026-12-04 12:00:08.204.
-	 Executed 9 tests, with 0 failures (0 unexpected) in 58.690 (58.710) seconds
+Test Case '-[RunnerTests.RunnerTests testGuidedCoordinatorAutomatedSuiteDeleteConfirmFilesSyncAndReportExport]' passed (16.319 seconds).
+Test Suite 'RunnerTests' passed at 2026-12-04 14:05:12.369.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 207.450 (207.486) seconds
+Test Suite 'RunnerTests.xctest' passed at 2026-12-04 14:05:12.385.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 207.450 (207.502) seconds
+Test Suite 'All tests' passed at 2026-12-04 14:05:12.394.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 207.450 (207.513) seconds
