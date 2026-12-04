@@ -67,4 +67,46 @@ USB 观察到同一签名团队、同一应用的新描述文件，于 11 月 26
 
 公开归档使用云构建记录与脱敏实测数据。原始截图、崩溃报告、设备与签名标识、描述文件及已签名 IPA 均未提交。三个已校验未签名 IPA、构建元数据及 A、B 的匹配符号保存在本机 `%LOCALAPPDATA%\Fidelune\P1-T1`。后续签装可使用桌面的 B。已清理本轮构建缓存、重复下载和用于本机诊断的临时敏感副本。
 
-P1-T1 的云构建、免费签装、真机运行、覆盖安装、主动延期和诊断证据已获得，可交给 G1 汇总。G1 整体还需要阶段 1 的音频、沙盒及选型证据。本报告截至 P1-T1。
+P1-T1 的云构建、免费签装、真机运行、覆盖安装、主动延期和诊断证据已获得，可交给 G1 汇总。
+
+---
+
+## P1-T3 · 应用媒体目录、四维身份增量索引与 CUE 无损拆分/合并（自动化闭环阶段）
+
+工程与自动化验证于 2026-12-03～2026-12-04 在分支 `feat/p1-t3` 完成。依据 [P1-T3 验证方案](P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md)，验证工程见 [spikes/p1-t3/](../../spikes/p1-t3/)，完整自动化取证与真机待测清单见 [docs/verification/p1-t3/AUTOMATED_VERIFICATION_REPORT.md](p1-t3/AUTOMATED_VERIFICATION_REPORT.md)。
+
+### 云端自动化验证与未签名 IPA 交付
+
+**自动化验证实测通过。** 提交 `5ab10cab0cb2c08073220c54358f62e1257d25de` 在 GitHub Actions [`47253107048`](https://github.com/SCUTLZH684/Fidelune/actions/runs/47253107048)（`macos-15-intel`，macOS 15.7.9 `24G830`，Xcode 26.3 `17C529`，iPhoneOS SDK 26.2，Flutter 3.44.0，Dart 3.12.0）全链路通过：
+
+- **Python 素材生成单测**：通过确定性、SHA-256 清单、同字节覆写样本与 500 个 4 KB 微型 WAV 校验，并生成含 `ffmpeg` 多格式素材的 `fixtures-p1t3.zip`。
+- **Flutter 静态检查与 Widget 测试**：`flutter pub get --enforce-lockfile`（锁文件 SHA-256 `dd2633a64a69c47d57d6fb26584b103be0ca955334f5c09328d73ef44d94bef9`）、`flutter analyze` 0 告警、`test/p1_t3_ui_test.dart` 通过（含删除原文件二次确认拦截防线）。
+- **无损 FLAC 编解码选型落地（解决 `R-03`）**：固定校验 Xiph 官方 `libFLAC 1.5.0`（BSD-3-Clause，tarball SHA-256 `f2c1c76592a82ffff8413ba3c4a1299b6c7ab06c734dee03fd88630485c2b920`），交叉编译为 `ios-arm64` + `ios-arm64_x86_64-simulator` 静态 `Flac.xcframework`，与纯 Swift 流式 WAV 及 Apple CoreAudio `ExtAudioFile` ALAC 共同支撑 CUE 无损拆分与重新合并。
+- **iOS Simulator `RunnerTests`（8/8 通过，0 失败，68.953 秒）**：
+  - `FT-01`：`Documents/Music/` 排除 iCloud 备份生效、`Documents/` 零内部数据库泄漏、坏/空文件安全跳过、原音频扫描前后 SHA-256 0 字节改写、非音乐目录零音频拷贝残留。
+  - `FT-02`：两个同名「马勒第三交响曲」目录严格维持 2 个独立 `album_id`；多维分类按专辑展示且仅显示匹配曲目；精确 `Int64` 字节存储；2 轮无变化重扫 5 项计数器满足 `file_content_opens = 0`、`metadata_parse_count = 0`、`artwork_decode_count = 0`、`RedundantParseRate = 0%`（含 `corrupt_unreadable` 墓碑防重复打开坏文件）；曲目 C 重打标签 `metadata_parse_count = 1` 且保留 `track_id`；曲目 D 严格同字节覆写触发 `replaced_conflict` 防误关联保护。
+  - `FT-03`：四类文件操作严格隔离（物理移动零重解析保逻辑组织；逻辑移动零物理触碰；从曲库移除保留原文件、重扫不回流且支持显式重加；删除原文件未确认拦截、确认后物理删除）。
+  - `FT-04`：歌单与收藏以 `Music/` 相对路径独立导出（零容器绝对路径），同结构恢复 100% 准确且保顺序；外部改路径破坏条目如实报错跳过、0 误关联。
+  - `FT-05`：CUE 多编码（含 GB18030/GBK）、`INDEX 00` 与非 CDDA 舍入标记通过；未拆分整轨单曲操作被 `CUE_SPLIT_REQUIRED` 拦截；空间不足与校验失败注入均安全回滚保原件且 `tmp = 0 B`；**WAV、FLAC（`libFLAC 1.5.0`）、ALAC 三种格式拆分与重新合并均实测 `frameDelta = 0`、PCM SHA-256 100% 逐样本一致、旧文件互斥删除、`tmp = 0 B`、歌单与收藏 `track_id` 100% 保留**。
+  - `FT-07`：500 微型 WAV 扫描 30%（150 首）中断后 0 误标缺失、续扫前 150 首 0 重解析、500 首无变化重扫 `opens = 0`、`Stage A = 232 ms`；前台快照 Diff 增删改名检出率 100%。
+  - `FT-08`：3 首同 2000×2000 大封面 FLAC（`5,049,110 B`）仅解码 1 次、缓存缩略图仅 1 份 `146,531 B`（节省 97.10%）；5 轮连续重扫 0 重复解析且 `S_extra` 增长 ≤ 64 KB；一键清缓存后 `Caches = 0 B`、音频与索引 100% 完好且缩略图可按需重建。
+
+| 构建 | 版本 / 构建号 | IPA 字节数 | IPA SHA-256 | Runner UUID |
+| --- | --- | ---: | --- | --- |
+| Build 1 | `0.1.0 (1)` | `6960335` | `33e6a5302705d69beb012c8b8b0de097b41997530b7ced7a9b3e1917e47cfd09` | `8692E53C-D490-39F2-B878-104DB9290FBD` |
+| Build 2 | `0.1.0 (2)` | `6960334` | `e9f655e450d2a996955864d67e92e7c7c5148d35a2d6faad84077d98ba14b157` | `1F7058B9-CD0A-3D53-88A0-C9C8844AF206` |
+
+### iPhone 17 真机待测项（`[待真机验证]`，尚未完成）
+
+以下平台系统行为无法在模拟器替代，已保留在 `Fidelune P1-T3` 引导式验收面板与 [spikes/p1-t3/README.md](../../spikes/p1-t3/README.md) 中，待发起人在 iPhone 17（iOS `27.2.1`）使用桌面交付的未签名 Build 1 / Build 2 签装实测并回收脱敏报告后补齐 `G1` 最终结论：
+
+- `FT-01` 真机「文件」App 目录暴露、双向导入与完整导出体验；
+- `FT-02` / `FT-03` 真机 APFS `fileResourceIdentifier` / `documentIdentifier` / `generationIdentifier` 在「文件」App 移动、改名与覆写后的实测稳定性（`R-02`）；
+- `FT-05` 真机大整轨文件流式拆分/合并耗时与切后台中断恢复表现（`R-05`）；
+- `FT-06` 真机开启锁屏密码后锁屏 >15 秒跨曲新开外部拷入音频与查询 SQLite 的实际 `FileProtectionType` 行为（`R-06`）；
+- `FT-07` 真机 `NSFilePresenter` 与 `DispatchSource` 后台事件漏报/延迟对比（`R-07`）及音频播放并发扫描回归；
+- `FT-08` 真机「设置 → iPhone 储存空间」实测数值对照；
+- `FT-09` Sideloadly 同身份覆盖安装（Build 1 → Build 2）实测与免费侧载是否展示系统「卸载 App（Offload）」入口（`R-01`）；
+- `FT-10` 同签名团队临时独立 Bundle ID（`fideluneP1t3Iso`）容器隔离与 Delete App 销毁容器 / 外部导出存活验证（`R-08`，全程保留 Build 20）。
+
+本报告截至 P1-T3 自动化验证与未签名 IPA 交付完成（P1-T3 真机测试待执行）。

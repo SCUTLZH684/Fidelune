@@ -1,0 +1,64 @@
+# Fidelune P1-T3 自动化验证报告与真机待测交接清单
+
+- **对应方案**：[P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md](../P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md)
+- **验证分支**：`feat/p1-t3`
+- **构建与测试提交**：`5ab10cab0cb2c08073220c54358f62e1257d25de`
+- **CI 运行**：GitHub Actions [`47253107048`](https://github.com/SCUTLZH684/Fidelune/actions/runs/47253107048)（`macos-15-intel` / macOS 15.7.9 / Xcode 26.3 `17C529` / iPhoneOS SDK 26.2 / Flutter 3.44.0 / Dart 3.12.0）
+- **原始佐证**：[build-info.txt](build-info.txt) · [xctest-summary.txt](xctest-summary.txt)
+
+> **真实性边界声明**：本报告严格区分「已在 Windows / macOS CI / iOS Simulator 自动化验证通过的结论」与「必须在 iPhone 17（iOS 27.2.1）真机人工/引导实测的系统行为（标注 `[待真机验证]`）」，不将模拟器或静态检查结果冒充为真机通过。
+
+---
+
+## 1. 自动化验证结果总览
+
+| 验证层 | 执行环境 | 结果 | 关键量化指标与结论 |
+| --- | --- | --- | --- |
+| Python 素材生成器单元测试 | Windows (Python 3.14) & macOS CI (含 `ffmpeg`) | **PASS** | 100% 确定性生成、清单 SHA-256 校验通过、`trackD` 与 `trackD_same_size_diff_song.wav` 逐字节等长、500 个 4044 B 微型 WAV 与 588 样本 CDDA 对齐 CUE 核验通过。 |
+| Flutter 依赖锁定、静态分析与 Widget 测试 | macOS CI (Flutter 3.44.0) | **PASS** | `flutter pub get --enforce-lockfile`、`flutter analyze --no-pub` 0 告警、`test/p1_t3_ui_test.dart` 通过（含删除原始文件二次确认防线：取消不触发删除，确认后才传 `confirmed=true`）。 |
+| Xiph `libFLAC 1.5.0`（BSD-3-Clause）交叉编译与符号校验 | macOS CI (Xcode 26.3) | **PASS** | 源码包 SHA-256 固定校验通过；成功产出 `ios-arm64` + `ios-arm64_x86_64-simulator` 双切片静态 `Flac.xcframework`，编解码与元数据符号齐全。 |
+| iOS Simulator `RunnerTests`（`FT-01`～`FT-08` 核心逻辑） | macOS CI iOS Simulator | **PASS（8/8，0 失败，68.953 s）** | 覆盖单根目录、备份排除、四维身份、零重复识别、同名专辑隔离、同字节覆写防误关联、四类文件操作、相对路径导出/恢复、WAV/FLAC/ALAC CUE 逐样本无损拆分与合并、500 文件中断恢复、封面去重与 5 轮零膨胀回归。 |
+| 未签名 Release IPA 归档与 Windows 完整性复核 | macOS CI + Windows 本机 | **PASS（Build 1 & Build 2）** | 均验证为纯 `arm64`（Mach-O `0xfeedfacf`）、无 `_CodeSignature` / `embedded.mobileprovision`、dSYM UUID 匹配、`UIFileSharingEnabled=true`、`LSSupportsOpeningDocumentsInPlace=true`、`UIBackgroundModes=[audio]`，Windows 复核 SHA-256 与 CI `build-info.txt` 完全一致。 |
+
+---
+
+## 2. `FT-01`～`FT-10` 逐项验证与真机待测状态
+
+| 编号 | 自动化验证结果（iOS Simulator / Flutter / Python） | iPhone 17 真机状态 | 量化证据与待真机核验重点 |
+| --- | --- | --- | --- |
+| `FT-01` | **PASS**（`testFT01` 10.976 s） | `[待真机验证]` | 模拟器证实：`Documents/Music/` 已设 `isExcludedFromBackup == true`、`Documents/` 无内部 `.sqlite`/日志泄漏、坏 FLAC 与 0 字节文件安全跳过（`errorsCount == 2`）、扫描前后全量音频 SHA-256 100% 一致、容器外拷贝 Audio 字节 `= 0 B`。真机须核验 iOS「文件」App 可见性、导入与完整导出体验。 |
+| `FT-02` | **PASS**（`testFT02` 13.214 s） | `[待真机验证]` | 模拟器证实：两个同名「马勒第三交响曲」目录严格保持 2 个独立 `album_id`；多维分类按专辑聚合且专辑内仅返回匹配曲目；精确 `Int64` 字节存储；2 轮无变化重扫 `opens == 0`、`meta == 0`、`art == 0`、`RedundantParseRate == 0%`（含 `corrupt_unreadable` 墓碑防重复打开）；Track C 重打标签 `meta == 1` 且保 `track_id`；Track D 严格同字节覆写触发 `replaced_conflict`（防误关联）。真机须实测 APFS `fileResourceIdentifier` / `documentIdentifier` / `generationIdentifier` 稳定性（`R-02`）。 |
+| `FT-03` | **PASS**（`testFT03` 12.187 s + Widget 测试） | `[待真机验证]` | 模拟器证实：移动物理文件自动重绑 `relative_path`（`meta == 0`、保 `track_id`/`album_id`/收藏）；移动逻辑索引 0 物理文件改动；从曲库移除保留原文件且重扫不擅自回流、支持显式重新加入；删除原文件未确认即拒绝、确认后物理删除。真机须实测经「文件」App 外部改名移动的体验。 |
+| `FT-04` | **PASS**（`testFT04` 8.816 s） | `[待真机验证]` | 模拟器证实：导出严格以 `Music/` 为根相对路径、零容器绝对路径泄漏；清库恢复 100% 精确还原单曲收藏与歌单顺序（含 CUE 整轨曲目）；外部改名移走后恢复预检如实报告 `unmatched=1` 且 0 误关联。真机须实测「文件」App 分享导出与选文件导入。 |
+| `FT-05` | **PASS**（`testFT05` 解析 0.097 s + 拆分合并 10.063 s） | `[待真机验证]` | 模拟器证实：CUE 多编码（UTF-8/UTF-16/GB18030/Shift-JIS）、`INDEX 00` 前导间隙、非 CDDA 舍入标记；1 文件多曲目；未拆分整轨单曲物理移动/删除均被 `CUE_SPLIT_REQUIRED` 拦截；`insufficient_space` 与 `checksum_mismatch` 故障注入均安全回滚保原件且 `tmp == 0 B`；**WAV、FLAC（`libFLAC 1.5.0`）、ALAC 三种无损格式拆分与重新合并均实现 `frameDelta == 0`、PCM SHA-256 100% 逐样本一致、旧状态文件互斥删除、`tmp == 0 B`、`track_id` 及歌单收藏 100% 保留**。真机须复核大文件流式耗时与后台中断行为（`R-05`）。 |
+| `FT-06` | 模块已实现，**未在模拟器伪造通过** | `[待真机验证]` | 锁屏 Data Protection 密钥锁定仅在设置锁屏密码的真实 iPhone 生效（`R-06`）。须在 iPhone 17 实测锁屏 >15 秒后 SQLite 查询与第 2 首新开读取，记录实际 `FileProtectionType`。 |
+| `FT-07` | **PASS**（`testFT07` 5.417 s） | `[待真机验证]` | 模拟器证实：500 个 4 KB 微型 WAV（25 子目录）扫描在 30%（150 首）中断后数据库完好、**0 误标缺失**；续扫补齐剩余 350 首且前 150 首 0 重解析；500 首无变化重扫 `opens == 0`、`meta == 0`、`Stage A == 232 ms`；前台快照 Diff 增/删/改名检出率 100%。真机须实测 `NSFilePresenter` vs `DispatchSource` 后台事件对比（`R-07`）及播放并发回归。 |
+| `FT-08` | **PASS**（`testFT08` 8.184 s） | `[待真机验证]` | 模拟器证实：3 首同封面 FLAC（原始 2000×2000 JPEG `5,049,110 B`）仅解码 1 次、`artwork/` 仅存 1 个缩略图 `146,531 B`（**节省 97.10%**）；5 轮连续无变化重扫 `opens/meta/art == 0`、`S_extra` 增量 ≤ 64 KB、`tmp == 0 B`；一键清缓存后 `Caches == 0 B`、音频与 SQLite 100% 完好且缩略图可按需干净重建。真机须对照 iOS「设置 → iPhone 储存空间」截图核对。 |
+| `FT-09` | 已构建同 Bundle ID `Build 1` & `Build 2` | `[待真机验证]` | 须在 iPhone 17 通过 Sideloadly 同免费 Apple ID 覆盖安装 `Build 1 → Build 2`，并核查系统「卸载 App（Offload）」入口在免费侧载下是否可见（`R-01`）。 |
+| `FT-10` | App 面板含操作与安全提醒 | `[待真机验证]` | 须在 iPhone 17 实测同签名团队临时独立 Bundle ID（`fideluneP1t3Iso`）容器隔离，以及 Delete App 后容器清空而外部导出副本完好（`R-08`，严禁触碰 Build 20）。 |
+
+---
+
+## 3. 风险台账（`R-01`～`R-08`）当前收敛状态
+
+| 风险 | 当前状态 | 说明 |
+| --- | --- | --- |
+| `R-01` 免费侧载 Offload 入口 | `[待真机验证]` | 由 `FT-09` 真机实测确认是否显示入口，不预作假设。 |
+| `R-02` APFS 属性键稳定性 | `[部分收敛 / 待真机验证]` | 代码已实现 Tier-1（`fs_resource_id`/`document_id` 零打开重绑）+ Tier-2（`partial_content_hash` / `full_content_hash` 歧义升级）兜底，待真机「文件」App 实测原始键值。 |
+| `R-03` FLAC 无损编码器依赖 | **已工程闭环（模拟器实测通过）** | 引入 Xiph 官方 **`libFLAC 1.5.0`（BSD-3-Clause）** 静态 XCFramework，与 WAV（纯 Swift 流式 RIFF）及 ALAC（CoreAudio `ExtAudioFile`）并列实现全无损拆分与合并，无 GPL/LGPL 分发限制。 |
+| `R-04` CUE 规范边界与非 CDDA 精度 | **已工程收敛（待阶段 2 冻结细则）** | `CueParser` 已支持 UTF-8/UTF-16/GB18030/Shift-JIS、`INDEX 00` 解析与非 CDDA 舍入标记 `nonCddaRoundingApplied`；真实杂乱 CUE 兼容策略将在阶段 2 正式冻结。 |
+| `R-05` 大文件转换空间与中断 | **已工程实现（待真机压测）** | 已落地 `1.2× + 100 MB` 空间预检、常量内存单遍流式处理、`tmp/fidelune-work/` 临时隔离、失败回滚与启动清扫孤儿临时目录；待真机大整轨切后台验证。 |
+| `R-06` 锁屏 >15s `FileProtectionType` | `[待真机验证]` | 已对 `Application Support` / `Caches` / SQLite（含 `-wal`/`-shm`）显式设置 `.completeUntilFirstUserAuthentication`；外部经「文件」App 拷入音频的实际保护级别待 `FT-06` 真机落盘。 |
+| `R-07` 前台目录监听漏报 | `[待真机验证]` | 已同时落地 `NSFilePresenter`、`DispatchSource` 与前台 Stage A 增量快照，待 `FT-07` 真机对照后定案。 |
+| `R-08` Delete App 销毁容器风险 | `[待真机验证]` | 已提供双向「文件」App 完整导出及 `Music/` 相对路径歌单/收藏导出恢复，待 `FT-10` 真机闭环取证。 |
+
+---
+
+## 4. 最终交付未签名 IPA 核验记录
+
+两份制品均产出自提交 `5ab10ca` / CI 运行 `47253107048`，已在 Windows 端完成 ZIP 完整性、Mach-O 架构（`arm64`）、无签名状态、`Info.plist` 键值及 SHA-256 复核：
+
+| 文件名 | 版本 / 构建号 | Bundle ID | 字节数 | Runner UUID | SHA-256 |
+| --- | --- | --- | ---: | --- | --- |
+| `Fidelune-P1T3-Build1-unsigned.ipa` | `0.1.0 (1)` | `io.github.scutlzh684.fideluneP1t3` | `6,960,335` | `8692E53C-D490-39F2-B878-104DB9290FBD` | `33e6a5302705d69beb012c8b8b0de097b41997530b7ced7a9b3e1917e47cfd09` |
+| `Fidelune-P1T3-Build2-unsigned.ipa` | `0.1.0 (2)` | `io.github.scutlzh684.fideluneP1t3` | `6,960,334` | `1F7058B9-CD0A-3D53-88A0-C9C8844AF206` | `e9f655e450d2a996955864d67e92e7c7c5148d35a2d6faad84077d98ba14b157` |

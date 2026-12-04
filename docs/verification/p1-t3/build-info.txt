@@ -1,0 +1,42 @@
+commit=5ab10cab0cb2c08073220c54358f62e1257d25de
+runner_image=macos15 20260824.0482.1
+ProductName:		macOS
+ProductVersion:		15.7.9
+BuildVersion:		24G830
+x86_64
+Xcode 26.3
+Build version 17C529
+26.2
+Flutter 3.44.0 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 559ffa3f75 (7 months ago) • 2026-05-15 14:13:13 -0700
+Engine • hash fcf463a2242790d1fdcd9d044f533080f5022e18 (revision 4c525dac5e) (6 months ago) • 2026-05-15 19:00:04.000Z
+Tools • Dart 3.12.0 • DevTools 2.57.0
+dd2633a64a69c47d57d6fb26584b103be0ca955334f5c09328d73ef44d94bef9  pubspec.lock
+
+--- Build 1 ---
+bundle_id=io.github.scutlzh684.fideluneP1t3
+bundle_short_version=0.1.0
+bundle_version=1
+minimum_os_version=14.0
+archs=arm64
+file_sharing_enabled=true
+open_in_place=true
+background_modes_0=audio
+runner_uuid=8692E53C-D490-39F2-B878-104DB9290FBD
+ 6960335 Fidelune-P1T3-Build1-unsigned.ipa
+33e6a5302705d69beb012c8b8b0de097b41997530b7ced7a9b3e1917e47cfd09  Fidelune-P1T3-Build1-unsigned.ipa
+cbf71d718a6ab00e70b70a6fbad31220eca0e0036efcb086132ad54ea9204a1d  fidelune-p1t3-build1-dsyms.zip
+
+--- Build 2 ---
+bundle_id=io.github.scutlzh684.fideluneP1t3
+bundle_short_version=0.1.0
+bundle_version=2
+minimum_os_version=14.0
+archs=arm64
+file_sharing_enabled=true
+open_in_place=true
+background_modes_0=audio
+runner_uuid=1F7058B9-CD0A-3D53-88A0-C9C8844AF206
+ 6960334 Fidelune-P1T3-Build2-unsigned.ipa
+e9f655e450d2a996955864d67e92e7c7c5148d35a2d6faad84077d98ba14b157  Fidelune-P1T3-Build2-unsigned.ipa
+00d2eab58c4d671e3be81ab284e95e4a6b5f8e6afce305c66a4d89091c4417e5  fidelune-p1t3-build2-dsyms.zip
