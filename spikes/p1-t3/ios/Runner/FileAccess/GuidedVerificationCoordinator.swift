@@ -443,7 +443,8 @@ final class GuidedVerificationCoordinator {
       let shaLogBefore = try layout.sha256OfFile(at: layout.musicFileURL(forRelativePath: fLog.relativePath))
       _ = try store.moveLogicalIndex(trackId: tLog.trackId, targetAlbumTitle: "自定义测试专辑")
       let shaLogAfter = try layout.sha256OfFile(at: layout.musicFileURL(forRelativePath: fLog.relativePath))
-      let moveLogOk = (shaLogBefore == shaLogAfter) && ((try store.fetchTrack(trackId: tLog.trackId)?.albumId) != tLog.albumId)
+      let tLogAfter = try store.fetchTrack(trackId: tLog.trackId)
+      let moveLogOk = (shaLogBefore == shaLogAfter) && (tLogAfter?.albumId != tLog.albumId)
 
       // Op 3: Remove from library -> preserves file, rescan doesn't re-import, re-add works!
       let fRem = activeFiles.first { $0.relativePath.contains("Mahler_3_VersionB/01_") }!
