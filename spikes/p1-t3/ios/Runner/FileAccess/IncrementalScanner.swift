@@ -159,8 +159,11 @@ final class IncrementalScanner {
     let stageAEnd = DispatchTime.now().uptimeNanoseconds
     let stageAEnumMs = Int64((stageAEnd - stageAStart) / 1_000_000)
 
-    // Load existing physical_files snapshot from SQLite
-    let existingFiles = try store.fetchAllPhysicalFiles().filter { $0.status == "active" }
+    // Load existing physical_files snapshot from SQLite (include corrupt_unreadable tombstones
+    // so unchanged corrupt/0-byte files are never re-opened or re-parsed on subsequent scans).
+    let existingFiles = try store.fetchAllPhysicalFiles().filter {
+      $0.status == "active" || $0.status == "corrupt_unreadable"
+    }
     var dbByPath: [String: PhysicalFileRecord] = [:]
     for f in existingFiles {
       dbByPath[f.relativePath] = f
@@ -185,7 +188,12 @@ final class IncrementalScanner {
       }
     }
 
-    var disappearedFiles: [PhysicalFileRecord] = existingFiles.filter { !seenDbFileIds.contains($0.fileId) }
+    var disappearedFiles: [PhysicalFileRecord] = existingFiles.filter {
+      $0.status == "active" && !seenDbFileIds.contains($0.fileId)
+    }
+    let disappearedCorruptFiles: [PhysicalFileRecord] = existingFiles.filter {
+      $0.status == "corrupt_unreadable" && !seenDbFileIds.contains($0.fileId)
+    }
 
     // ---- Stage A.5: Rebind Physical Moves / Renames ----
     let stageBStart = DispatchTime.now().uptimeNanoseconds
@@ -383,6 +391,48 @@ final class IncrementalScanner {
       } catch {
         errorsCount += 1
         skippedErrorPaths.append(disk.relativePath)
+        let t0 = DispatchTime.now().uptimeNanoseconds
+        try store.inTransaction {
+          var updated = existing
+          updated.fileSizeBytes = disk.fileSizeBytes
+          updated.mtimeNs = disk.mtimeNs
+          updated.fsResourceId = disk.fsResourceId
+          updated.documentId = disk.documentId
+          updated.generationId = disk.generationId
+          updated.fileProtection = disk.fileProtection
+          updated.partialContentHash = newPartial
+          if existing.status == "corrupt_unreadable" {
+            try store.upsertPhysicalFileUnlocked(updated)
+          }
+        }
+        dbCommitNsTotal += DispatchTime.now().uptimeNanoseconds - t0
+        continue
+      }
+
+      // If a previously corrupt_unreadable file was replaced with valid audio, promote it cleanly.
+      if existing.status == "corrupt_unreadable" {
+        var artSha: String?
+        if let rawArt = meta.artworkData, !rawArt.isEmpty {
+          if let artRes = try? artworkCache.cacheThumbnailIfNeeded(rawArtworkData: rawArt) {
+            artSha = artRes.sha256
+            if artRes.decodedNow { artworkDecodeCount += 1 }
+          }
+        }
+        let t0 = DispatchTime.now().uptimeNanoseconds
+        try store.inTransaction {
+          try store.retireReplacedFilePathUnlocked(fileId: existing.fileId)
+          let rowsWritten = try insertNewAudioEntryUnlocked(
+            disk: disk,
+            meta: meta,
+            partialHash: newPartial,
+            fullHash: nil,
+            artworkSha: artSha,
+            cueFilesByDir: cueFilesByDir
+          )
+          dbWriteRows += rowsWritten
+        }
+        dbCommitNsTotal += DispatchTime.now().uptimeNanoseconds - t0
+        filesAdded += 1
         continue
       }
 
@@ -519,6 +569,35 @@ final class IncrementalScanner {
         } catch {
           errorsCount += 1
           skippedErrorPaths.append(disk.relativePath)
+          // Persist corrupt_unreadable tombstone (no tracks/albums) so future unchanged rescans do 0 opens & 0 re-parse.
+          let t0 = DispatchTime.now().uptimeNanoseconds
+          try store.inTransaction {
+            let corruptRec = PhysicalFileRecord(
+              fileId: UUID().uuidString.lowercased(),
+              relativePath: disk.relativePath,
+              fileSizeBytes: disk.fileSizeBytes,
+              mtimeNs: disk.mtimeNs,
+              fsResourceId: disk.fsResourceId,
+              documentId: disk.documentId,
+              generationId: disk.generationId,
+              fileProtection: disk.fileProtection,
+              codec: "unreadable",
+              sampleRate: 0,
+              bitDepth: 0,
+              channels: 0,
+              totalPcmFrames: 0,
+              durationMs: 0,
+              partialContentHash: partialHash,
+              fullContentHash: nil,
+              artworkSha256: nil,
+              isCueImage: false,
+              cueRelativePath: nil,
+              status: "corrupt_unreadable"
+            )
+            try store.upsertPhysicalFileUnlocked(corruptRec)
+            dbWriteRows += 1
+          }
+          dbCommitNsTotal += DispatchTime.now().uptimeNanoseconds - t0
           continue
         }
 
@@ -547,7 +626,7 @@ final class IncrementalScanner {
 
     // ---- Missing File Marking (STRICTLY ONLY when full enumeration & processing completed uncancelled) ----
     let completedFullEnum = !enumCancelled && !cancelledMidWork
-    if completedFullEnum && !disappearedFiles.isEmpty {
+    if completedFullEnum && (!disappearedFiles.isEmpty || !disappearedCorruptFiles.isEmpty) {
       let t0 = DispatchTime.now().uptimeNanoseconds
       try store.inTransaction {
         for missing in disappearedFiles {
@@ -560,6 +639,16 @@ final class IncrementalScanner {
             )
             dbWriteRows += 2
             filesMissing += 1
+          }
+        }
+        for missingCorrupt in disappearedCorruptFiles {
+          let fullURL = layout.musicFileURL(forRelativePath: missingCorrupt.relativePath)
+          if !layout.fileManager.fileExists(atPath: fullURL.path) {
+            try store.markFileStatusUnlocked(
+              fileId: missingCorrupt.fileId,
+              status: "deleted_physical",
+              propagateTrackStatus: nil
+            )
           }
         }
       }
@@ -614,6 +703,9 @@ final class IncrementalScanner {
     guard disk.mtimeNs == existing.mtimeNs else { return false }
     if let dGen = disk.generationId, let eGen = existing.generationId, dGen != eGen {
       return false
+    }
+    if existing.status == "corrupt_unreadable" {
+      return true
     }
     // Check if a matching companion .cue appeared or disappeared
     let matchingCue = findCompanionCue(for: disk, cueFilesByDir: cueFilesByDir)
