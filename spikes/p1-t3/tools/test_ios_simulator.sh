@@ -2,6 +2,7 @@
 set -euo pipefail
 
 work_dir="${1:?Pass the CI work directory}"
+shift
 
 if ! flutter build ios --simulator --debug --no-pub --verbose > "$work_dir/flutter-sim.log" 2>&1; then
   grep -E '(^ *Ld |clang: error:|Undefined symbol|library not found|framework not found|^ *[^:]+\.(swift|c|h):[0-9]+:[0-9]+: error:)' "$work_dir/flutter-sim.log" | tail -120 || true
@@ -19,4 +20,5 @@ xcodebuild test \
   -destination "platform=iOS Simulator,id=$sim" \
   -parallel-testing-enabled NO \
   -only-testing:RunnerTests \
+  "$@" \
   2>&1 | tee "$work_dir/xctest-results.log"

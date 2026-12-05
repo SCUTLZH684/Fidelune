@@ -66,7 +66,15 @@ workflows:
           fi
           bash tools/verify_libflac_ios.sh "$work_dir"
       - name: Run iOS Simulator XCTest
-        script: bash tools/test_ios_simulator.sh "$CM_BUILD_DIR/.ci-p1t3"
+        script: |
+          set -euo pipefail
+          # Reset CoreAudio before booting the simulator on the M2 VM.
+          if pgrep -x coreaudiod >/dev/null; then
+            sudo -n killall -TERM coreaudiod
+          fi
+          system_profiler -timeout 15 SPAudioDataType
+          bash tools/test_ios_simulator.sh "$CM_BUILD_DIR/.ci-p1t3" \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120
       - name: Archive and verify all three unsigned IPAs and dSYMs
         script: bash tools/archive_unsigned_ipas.sh "$CM_BUILD_DIR/.ci-p1t3" "Codemagic mac_mini_m2"
     artifacts:
