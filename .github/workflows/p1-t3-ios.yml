@@ -87,6 +87,7 @@ jobs:
         run: bash tools/verify_libflac_ios.sh "$RUNNER_TEMP"
 
       - name: Run iOS Simulator XCTest verification suite (FT-01 ~ FT-08)
+        # Use the shared test suite with the Intel runner's default audio and XCTest settings.
         run: bash tools/test_ios_simulator.sh "$RUNNER_TEMP"
 
       - name: Archive unsigned Release IPAs (Build 1 & Build 2) and verify metadata

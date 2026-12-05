@@ -65,14 +65,27 @@ workflows:
             printf '%s\n' "$key" > "$cache_dir/key"
           fi
           bash tools/verify_libflac_ios.sh "$work_dir"
-      - name: Run iOS Simulator XCTest
+      - name: Configure virtual audio for the iOS Simulator
         script: |
           set -euo pipefail
-          # Reset CoreAudio before booting the simulator on the M2 VM.
+          # The M2 VM's default audio route stalled the concurrent-playback XCTest.
+          brew install --cask blackhole-2ch
+          brew install switchaudio-osx
           if pgrep -x coreaudiod >/dev/null; then
             sudo -n killall -TERM coreaudiod
           fi
+          device="BlackHole 2ch"
+          for attempt in 1 2 3 4 5; do
+            if SwitchAudioSource -t output -s "$device"; then
+              break
+            fi
+            sleep 2
+          done
+          SwitchAudioSource -t input -s "$device"
+          test "$(SwitchAudioSource -t output -c)" = "$device"
           system_profiler -timeout 15 SPAudioDataType
+      - name: Run iOS Simulator XCTest
+        script: |
           bash tools/test_ios_simulator.sh "$CM_BUILD_DIR/.ci-p1t3" \
             -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120
       - name: Archive and verify all three unsigned IPAs and dSYMs
