@@ -1,5 +1,5 @@
 import 'package:fidelune_p1t3/main.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -113,6 +113,11 @@ void main() {
   testWidgets(
     'supplemental flow hides jargon and supports fresh isolation-lock-add-backup plus reinstall restore',
     (tester) async {
+      tester.view.physicalSize = const Size(1179, 2556);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final calls = <String>[];
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -208,44 +213,33 @@ void main() {
       expect(find.textContaining('SHA-256'), findsNothing);
       expect(find.textContaining('Bundle ID'), findsNothing);
 
+      Future<void> tapText(String label) async {
+        final finder = find.text(label);
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
       // Walk fresh flow: welcome -> isolation -> external lock -> external add -> backup_and_delete
-      await tester.tap(find.text('开始补充测试'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('确认无误，进入下一步'));
-      await tester.tap(find.text('确认无误，进入下一步'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('我已拷入 2 首音频，开始检查'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('开始锁屏连续读取测试'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('继续下一步'));
-      await tester.tap(find.text('继续下一步'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('我已新增 1 首音频，立即核验'));
-      await tester.tap(find.text('我已新增 1 首音频，立即核验'));
-      await tester.pumpAndSettle();
+      await tapText('开始补充测试');
+      await tapText('确认无误，进入下一步');
+      await tapText('我已拷入 2 首音频，开始检查');
+      await tapText('开始锁屏连续读取测试');
+      await tapText('继续下一步');
+      await tapText('我已新增 1 首音频，立即核验');
       expect(find.text('导出歌单与进度恢复包'), findsOneWidget);
-      await tester.ensureVisible(find.text('导出歌单与进度恢复包'));
-      await tester.tap(find.text('导出歌单与进度恢复包'));
-      await tester.pumpAndSettle();
+      await tapText('导出歌单与进度恢复包');
       expect(calls, contains('supplementExportPreDeleteBackup'));
 
       // Walk post-reinstall restore flow in a fresh widget tree
       await tester.pumpWidget(const FideluneVerifyApp(appMode: 'supplemental', key: ValueKey('reinstalled')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('我已删掉重装，继续恢复验证'));
-      await tester.tap(find.text('我已删掉重装，继续恢复验证'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('选择之前导出的恢复备份文件'));
-      await tester.tap(find.text('选择之前导出的恢复备份文件'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('核验恢复完整性'));
-      await tester.tap(find.text('核验恢复完整性'));
-      await tester.pumpAndSettle();
+      await tapText('我已删掉重装，继续恢复验证');
+      await tapText('选择之前导出的恢复备份文件');
+      await tapText('核验恢复完整性');
       expect(find.text('一键导出完整补测报告'), findsOneWidget);
-      await tester.ensureVisible(find.text('一键导出完整补测报告'));
-      await tester.tap(find.text('一键导出完整补测报告'));
-      await tester.pumpAndSettle();
+      await tapText('一键导出完整补测报告');
       expect(calls, contains('supplementExportReport'));
     },
   );
