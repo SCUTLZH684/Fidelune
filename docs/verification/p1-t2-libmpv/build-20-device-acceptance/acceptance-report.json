@@ -1,0 +1,194 @@
+{
+  "generatedAt": "2026-12-03T18:18:07.890197",
+  "lastAutoRunIso": "2026-12-03T18:02:04.510075",
+  "dacProfile": {
+    "deviceName": "DX5 II",
+    "routeKind": "USBAudio",
+    "sessionRateHz": 48000,
+    "probedSupportedRatesHz": [
+      44100,
+      48000,
+      88200,
+      96000,
+      176400,
+      192000,
+      352800,
+      384000
+    ]
+  },
+  "settings": {
+    "rememberExactPosition": true,
+    "pcmFadeMs": 8
+  },
+  "autoResults": [
+    {
+      "id": "pcm24",
+      "title": "24-bit PCM 有效样值一致",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "libmpv PCM 文件输出，逐帧比较采样率、声道、帧数和样值。",
+      "details": {}
+    },
+    {
+      "id": "gap",
+      "title": "44.1 kHz 无缝拼接样值一致",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "libmpv PCM 文件输出，逐帧比较采样率、声道、帧数和样值。",
+      "details": {}
+    },
+    {
+      "id": "gap96",
+      "title": "96 kHz 无缝拼接样值一致",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "libmpv PCM 文件输出，逐帧比较采样率、声道、帧数和样值。",
+      "details": {}
+    },
+    {
+      "id": "alac96.m4a",
+      "title": "离线解码 alac96.m4a",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "离线 libmpv PCM 解码。",
+      "details": {}
+    },
+    {
+      "id": "wv96.wv",
+      "title": "离线解码 wv96.wv",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "离线 libmpv PCM 解码。",
+      "details": {}
+    },
+    {
+      "id": "lossy.mp3",
+      "title": "离线解码 lossy.mp3",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "离线 libmpv PCM 解码。",
+      "details": {}
+    },
+    {
+      "id": "lossy.aac",
+      "title": "离线解码 lossy.aac",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "离线 libmpv PCM 解码。",
+      "details": {}
+    },
+    {
+      "id": "opus48.opus",
+      "title": "离线解码 opus48.opus",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "离线 libmpv PCM 解码。",
+      "details": {}
+    },
+    {
+      "id": "dsd64.dsf",
+      "title": "离线解码 dsd64.dsf",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "仅校验 176.4 kHz PCM 文件中的左右声道测试音，物理输出另验。",
+      "details": {}
+    },
+    {
+      "id": "dsd128.dsf",
+      "title": "离线解码 dsd128.dsf",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "仅校验 176.4 kHz PCM 文件中的左右声道测试音，物理输出另验。",
+      "details": {}
+    },
+    {
+      "id": "dop_denied",
+      "title": "预封装 DoP 禁用",
+      "passed": true,
+      "durationMs": 0,
+      "summary": "检查本地播放入口的拦截条件。",
+      "details": {}
+    }
+  ],
+  "manualRecords": [
+    {
+      "itemId": "T1",
+      "status": "passed",
+      "attempts": 2,
+      "updatedAtIso": "2026-12-03T18:06:12.469922",
+      "notes": "",
+      "selectedTags": [],
+      "dacRateObservations": {},
+      "lastRouteObserved": "DX5 II (USBAudio)"
+    },
+    {
+      "itemId": "T2",
+      "status": "passed",
+      "attempts": 1,
+      "updatedAtIso": "2026-12-03T18:12:42.610825",
+      "notes": "刚刚发现讯飞输入法语音输入会让音频锁死48khz，放弃修复这个问题，我怀疑是ios系统的第三方输入法的语音输入抢占系统音频通道导致抢占重采样。\n虽然说apple music好像没有这个问题.....",
+      "selectedTags": [],
+      "dacRateObservations": {
+        "44100": "匹配",
+        "48000": "匹配",
+        "88200": "匹配",
+        "96000": "匹配",
+        "176400": "匹配",
+        "192000": "匹配",
+        "352800": "匹配",
+        "384000": "匹配"
+      },
+      "lastRouteObserved": "DX5 II (USBAudio)"
+    },
+    {
+      "itemId": "T3",
+      "status": "passed",
+      "attempts": 1,
+      "updatedAtIso": "2026-12-03T18:13:57.732718",
+      "notes": "",
+      "selectedTags": [],
+      "dacRateObservations": {},
+      "lastRouteObserved": "DX5 II (USBAudio)"
+    },
+    {
+      "itemId": "T4",
+      "status": "passed",
+      "attempts": 1,
+      "updatedAtIso": "2026-12-03T18:14:31.759453",
+      "notes": "",
+      "selectedTags": [],
+      "dacRateObservations": {},
+      "lastRouteObserved": "DX5 II (USBAudio)"
+    },
+    {
+      "itemId": "T5",
+      "status": "passed",
+      "attempts": 1,
+      "updatedAtIso": "2026-12-03T18:16:29.018357",
+      "notes": "这一次闹钟停后可以继续自动播放了，表扬",
+      "selectedTags": [],
+      "dacRateObservations": {},
+      "lastRouteObserved": "DX5 II (USBAudio)"
+    },
+    {
+      "itemId": "T6",
+      "status": "passed",
+      "attempts": 1,
+      "updatedAtIso": "2026-12-03T18:17:02.336583",
+      "notes": "",
+      "selectedTags": [],
+      "dacRateObservations": {},
+      "lastRouteObserved": "DX5 II (USBAudio)"
+    },
+    {
+      "itemId": "T7",
+      "status": "passed",
+      "attempts": 1,
+      "updatedAtIso": "2026-12-03T18:18:05.339391",
+      "notes": "这一次坏文件后可以自动播放最后的好文件了，表扬",
+      "selectedTags": [],
+      "dacRateObservations": {},
+      "lastRouteObserved": "DX5 II (USBAudio)"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+p1-t3/real-device-supplement/p1-t3-supplement-report.md -text
+p1-t3/real-device-supplement/p1-t3-supplement-report.json -text
+p1-t3/real-device-supplement/p1-t3-supplement-diagnostics.jsonl -text
+p1-t3/build-1-to-2-device-acceptance/p1-t3-acceptance-report.md -text
+p1-t3/build-1-to-2-device-acceptance/p1-t3-acceptance-report.json -text
+p1-t3/build-1-to-2-device-acceptance/p1-t3-diagnostics.jsonl -text
+p1-t2-libmpv/build-20-device-acceptance/acceptance-report.md -text
+p1-t2-libmpv/build-20-device-acceptance/acceptance-report.json -text
+p1-t2-libmpv/build-20-device-acceptance/fidelune-libmpv-diagnostics.jsonl -text

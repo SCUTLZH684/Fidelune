@@ -1,0 +1,1098 @@
+{
+  "build_number" : "2",
+  "bundle_id" : "io.github.scutlzh684.fideluneP1t3.YVH7RXG9RB",
+  "case_results" : {
+    "FT-01" : {
+      "case_id" : "FT-01",
+      "details" : {
+        "export_choice" : "pass",
+        "visible_choice" : "pass"
+      },
+      "recorded_at" : "2026-12-05T03:41:50Z",
+      "status" : "PASS",
+      "summary" : "auto=PASS, filesAppVisible=pass, filesAppExport=pass"
+    },
+    "FT-02" : {
+      "case_id" : "FT-02",
+      "details" : {
+        "category_groups" : 2,
+        "conflict_detected" : true,
+        "mahler_albums" : 2,
+        "retag_meta" : 1,
+        "same_size_bytes" : {
+          "after_bytes" : 352922,
+          "before_bytes" : 352922,
+          "exact_same_size" : true,
+          "relative_path" : "music_batch/formats/trackD.wav"
+        },
+        "sample_resource_keys" : [
+          {
+            "document_id" : "386",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "65655",
+            "fs_resource_id" : "{length = 16, bytes = 0x80ca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x80ca3f000000000015000000}",
+            "mtime_ns" : "1796441864263039744",
+            "relative_path" : "music_batch/formats/trackC.flac"
+          },
+          {
+            "document_id" : "402",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "3528124",
+            "fs_resource_id" : "{length = 16, bytes = 0x7fca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x7fca3f000000000002000000}",
+            "mtime_ns" : "1796441864252152320",
+            "relative_path" : "music_batch/formats/lock_track_2_20s.wav"
+          },
+          {
+            "document_id" : "387",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "3528124",
+            "fs_resource_id" : "{length = 16, bytes = 0x7dca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x7dca3f000000000002000000}",
+            "mtime_ns" : "1796441864229946368",
+            "relative_path" : "music_batch/formats/lock_track_1_20s.wav"
+          },
+          {
+            "document_id" : "385",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "352922",
+            "fs_resource_id" : "{length = 16, bytes = 0x82ca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x82ca3f000000000002000000}",
+            "mtime_ns" : "1796441864266075648",
+            "relative_path" : "music_batch/formats/trackD.wav"
+          },
+          {
+            "document_id" : "394",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "15771",
+            "fs_resource_id" : "{length = 16, bytes = 0x8dca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x8dca3f000000000008000000}",
+            "mtime_ns" : "1796441864464959744",
+            "relative_path" : "music_batch/same_title_albums/Mahler_3_VersionB/02_movement.flac"
+          },
+          {
+            "document_id" : "393",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "15281",
+            "fs_resource_id" : "{length = 16, bytes = 0x8cca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x8cca3f000000000008000000}",
+            "mtime_ns" : "1796441864462159104",
+            "relative_path" : "music_batch/same_title_albums/Mahler_3_VersionB/01_movement.flac"
+          },
+          {
+            "document_id" : "392",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "15765",
+            "fs_resource_id" : "{length = 16, bytes = 0x8aca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x8aca3f000000000008000000}",
+            "mtime_ns" : "1796441864459771648",
+            "relative_path" : "music_batch/same_title_albums/Mahler_3_VersionA/02_movement.flac"
+          },
+          {
+            "document_id" : "391",
+            "file_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+            "file_size_bytes" : "15275",
+            "fs_resource_id" : "{length = 16, bytes = 0x89ca3f00000000000d00000100000000}",
+            "generation_id" : "{length = 12, bytes = 0x89ca3f000000000008000000}",
+            "mtime_ns" : "1796441864457652480",
+            "relative_path" : "music_batch/same_title_albums/Mahler_3_VersionA/01_movement.flac"
+          }
+        ],
+        "unchanged_meta" : 0,
+        "unchanged_opens" : 0
+      },
+      "recorded_at" : "2026-12-05T03:37:44Z",
+      "status" : "PASS",
+      "summary" : "sameTitleAlbums=2, zeroRescan=true, retag=true, sameSizeConflict=true"
+    },
+    "FT-03" : {
+      "case_id" : "FT-03",
+      "details" : {
+        "cancel_verified" : true,
+        "delete_result" : {
+          "file_id" : "137cb6f3-3a5b-4688-b97b-148446f6b4e4",
+          "operation" : "delete_original_file",
+          "physical_exists_after" : false,
+          "relative_path" : "music_batch/same_title_albums/Mahler_3_VersionB/02_movement.flac",
+          "track_id" : "09e818da-66d9-4f04-bda1-bd01f3f79162"
+        }
+      },
+      "recorded_at" : "2026-12-05T03:38:34Z",
+      "status" : "PASS",
+      "summary" : "4 file ops passed; double-confirm delete cancelVerified=true, deletedAfterConfirm=true"
+    },
+    "FT-04" : {
+      "case_id" : "FT-04",
+      "details" : {
+        "clean_restore_fav_matched" : 2,
+        "clean_restore_pl_matched" : 4,
+        "no_absolute_path" : true,
+        "tamper_guard_ok" : true
+      },
+      "recorded_at" : "2026-12-05T03:37:44Z",
+      "status" : "PASS",
+      "summary" : "noAbsPath=true, cleanRestore=true, tamperMismatchGuard=true"
+    },
+    "FT-05" : {
+      "case_id" : "FT-05",
+      "details" : {
+        "cue_results" : [
+          {
+            "checksum_rollback_ok" : true,
+            "codec" : "wav",
+            "fav_preserved" : true,
+            "merge_frame_delta" : 0,
+            "roundtrip_pcm_match" : true,
+            "single_guard_blocked" : true,
+            "space_rollback_ok" : true,
+            "split_frame_delta" : 0,
+            "split_pcm_match" : true,
+            "tmp_after" : 0
+          },
+          {
+            "checksum_rollback_ok" : true,
+            "codec" : "flac",
+            "fav_preserved" : true,
+            "merge_frame_delta" : 0,
+            "roundtrip_pcm_match" : true,
+            "single_guard_blocked" : true,
+            "space_rollback_ok" : true,
+            "split_frame_delta" : 0,
+            "split_pcm_match" : true,
+            "tmp_after" : 0
+          }
+        ]
+      },
+      "recorded_at" : "2026-12-05T03:37:45Z",
+      "status" : "PASS",
+      "summary" : "codecs=wav+flac, allBitExact=true, rollbacksAndGuards=true"
+    },
+    "FT-06" : {
+      "case_id" : "FT-06",
+      "details" : {
+        "db_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+        "lock_elapsed_sec" : 19.053385972976685,
+        "locked_at" : "2026-12-05T03:44:02Z",
+        "sqlite_ok" : true,
+        "track1_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+        "track2_completed" : true,
+        "track2_error" : "",
+        "track2_open_ok" : true,
+        "track2_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication"
+      },
+      "recorded_at" : "2026-12-05T03:45:59Z",
+      "status" : "PASS",
+      "summary" : "lockElapsed=19.1s, sqlOk=true, track2OpenOk=true, track2Done=true"
+    },
+    "FT-07" : {
+      "case_id" : "FT-07",
+      "details" : {
+        "dispatch_source_events" : 2,
+        "file_presenter_events" : 7,
+        "snapshot_added" : 0,
+        "snapshot_missing" : 1,
+        "snapshot_rebound" : 1
+      },
+      "recorded_at" : "2026-12-05T03:41:39Z",
+      "status" : "PASS",
+      "summary" : "bulk500=PASS, monitor(FP=7, DS=2), snapshot(add=0, rebind=1, missing=1, zeroReparse=true)"
+    },
+    "FT-08" : {
+      "case_id" : "FT-08",
+      "details" : {
+        "artwork_cache_bytes" : 142508,
+        "artwork_cache_files" : 1,
+        "clear_info" : {
+          "after_caches_bytes" : 0,
+          "after_tmp_bytes" : 0,
+          "before_caches_bytes" : 142508,
+          "before_tmp_bytes" : 0
+        },
+        "delta_extra_bytes" : 35275,
+        "five_rounds_zero_parse" : true,
+        "rebuilt_thumbnail_bytes" : 142508
+      },
+      "recorded_at" : "2026-12-05T03:37:48Z",
+      "status" : "PASS",
+      "summary" : "artFiles=1 (142508B), 5roundsZero=true, deltaExtra=35275B, cacheClearIsolated=true, rebuilt=142508B"
+    },
+    "FT-09" : {
+      "case_id" : "FT-09",
+      "details" : {
+        "active_tracks_after" : 519,
+        "active_tracks_before" : 519,
+        "active_tracks_match" : true,
+        "added_paths" : [
+
+        ],
+        "baseline_version" : 2,
+        "database_changed" : false,
+        "database_digest_after" : "173d94edcd1cb240bdf9860e",
+        "database_digest_before" : "173d94edcd1cb240bdf9860e",
+        "database_digest_match" : true,
+        "failure_categories" : [
+
+        ],
+        "file_count_after" : 519,
+        "file_count_before" : 519,
+        "modified_paths" : [
+
+        ],
+        "music_files_exact_match" : true,
+        "new_build" : "2",
+        "offload_observation" : "delete_only",
+        "old_build" : "1",
+        "removed_paths" : [
+
+        ],
+        "renamed_paths" : [
+
+        ]
+      },
+      "recorded_at" : "2026-12-05T03:51:08Z",
+      "status" : "PASS",
+      "summary" : "overwrite 1->2: dbMatch=true, filesExact=true (519/519), added=0, removed=0, renamed=0, modified=0, categories="
+    }
+  },
+  "generated_at" : "2026-12-05T03:51:15Z",
+  "latest_storage_snapshot" : {
+    "appSupport" : {
+      "allocatedBytes" : 4386816,
+      "fileCount" : 9,
+      "logicalBytes" : 3376168
+    },
+    "artworkCacheFileCount" : 1,
+    "availableDiskBytes" : 167118561775,
+    "caches" : {
+      "allocatedBytes" : 143360,
+      "fileCount" : 1,
+      "logicalBytes" : 142508
+    },
+    "documentsLeakedInternalFiles" : [
+
+    ],
+    "dupAudioBytes" : 0,
+    "extraBytes" : 3518676,
+    "label" : "export_snapshot",
+    "music" : {
+      "allocatedBytes" : 25755648,
+      "fileCount" : 521,
+      "logicalBytes" : 25681402
+    },
+    "musicExcludedFromBackup" : true,
+    "overheadPercent" : 13.701371228972359,
+    "rawAudioBytes" : 25681196,
+    "timestamp" : "2026-12-05T03:51:15Z",
+    "tmpWork" : {
+      "allocatedBytes" : 0,
+      "fileCount" : 0,
+      "logicalBytes" : 0
+    }
+  },
+  "library_counts" : {
+    "albums_total" : 34,
+    "favorites_count" : 4,
+    "physical_files_active" : 515,
+    "playlists_count" : 1,
+    "scan_runs_count" : 19,
+    "tracks_active" : 519,
+    "tracks_conflict" : 1,
+    "tracks_missing" : 1,
+    "tracks_removed" : 0
+  },
+  "manual_observations" : {
+    "ft01_files_app_export" : {
+      "choice" : "pass",
+      "key" : "ft01_files_app_export",
+      "label" : "从文件 App 完整拷出音乐与保存歌单备份",
+      "recorded_at" : "2026-12-05T03:41:50Z"
+    },
+    "ft01_files_app_visible" : {
+      "choice" : "pass",
+      "key" : "ft01_files_app_visible",
+      "label" : "文件 App 仅见 Music 文件夹无杂乱内部文件",
+      "recorded_at" : "2026-12-05T03:41:50Z"
+    },
+    "ft08_ios_settings_storage" : {
+      "choice" : "pass",
+      "key" : "ft08_ios_settings_storage",
+      "label" : "iOS 设置中「iPhone 储存空间」显示是否合理",
+      "recorded_at" : "2026-12-05T03:49:43Z"
+    },
+    "ft09_ios_offload_button" : {
+      "choice" : "delete_only",
+      "key" : "ft09_ios_offload_button",
+      "label" : "iOS 设置中是否显示「卸载 App（Offload）」按钮",
+      "recorded_at" : "2026-12-05T03:49:43Z"
+    }
+  },
+  "organization_digest" : "173d94edcd1cb240bdf9860e",
+  "recent_scan_runs" : [
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 517,
+      "filesTotal" : 517,
+      "finishedAt" : "2026-12-05T03:49:32Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "dc6b2e11-f3d9-4a6c-a810-70e29352b0f9",
+      "stageAEnumMs" : 65,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:49:32Z",
+      "statEntriesInspected" : 521,
+      "trigger" : "guided_cold_restart_check"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 2,
+      "dbWriteRows" : 3,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 1,
+      "filesModified" : 0,
+      "filesRebound" : 1,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 517,
+      "finishedAt" : "2026-12-05T03:41:39Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "1dd893e0-2b87-4215-9791-80309da627e6",
+      "stageAEnumMs" : 216,
+      "stageBParseMs" : 2,
+      "startedAt" : "2026-12-05T03:41:38Z",
+      "statEntriesInspected" : 521,
+      "trigger" : "guided_after_files_app_trip"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 4,
+      "dbWriteRows" : 9,
+      "errorsCount" : 0,
+      "fileContentOpens" : 3,
+      "filesAdded" : 3,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 515,
+      "filesTotal" : 518,
+      "finishedAt" : "2026-12-05T03:38:34Z",
+      "metadataParseCount" : 3,
+      "scanRunId" : "702b9693-25e4-4453-86d2-2eb78eb1cf8e",
+      "stageAEnumMs" : 198,
+      "stageBParseMs" : 6,
+      "startedAt" : "2026-12-05T03:38:34Z",
+      "statEntriesInspected" : 522,
+      "trigger" : "guided_prepare_files_app_samples"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:47Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "41895ea2-0062-41f7-b9cf-ea95a34b4363",
+      "stageAEnumMs" : 184,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:46Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft08_round_1"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:47Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "2021d037-7753-4d2e-861a-b8fb419b7306",
+      "stageAEnumMs" : 188,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:47Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft08_round_2"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:47Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "32e38b37-3944-42dc-b53e-26a5eb27503b",
+      "stageAEnumMs" : 176,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:47Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft08_round_3"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:47Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "f4ed143b-64ed-4b10-b662-3c4e679c1f6d",
+      "stageAEnumMs" : 192,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:47Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft08_round_4"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:47Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "cd5f35dc-4ff6-4cc2-bb6c-14c469ca0a7d",
+      "stageAEnumMs" : 184,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:47Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft08_round_5"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 160,
+      "dbWriteRows" : 1050,
+      "errorsCount" : 0,
+      "fileContentOpens" : 350,
+      "filesAdded" : 350,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 166,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:46Z",
+      "metadataParseCount" : 350,
+      "scanRunId" : "7b22b3ba-a3be-4052-9316-341254fed301",
+      "stageAEnumMs" : 168,
+      "stageBParseMs" : 298,
+      "startedAt" : "2026-12-05T03:37:45Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft07_bulk500_resume"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:46Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "005f004b-d1eb-4a76-bc02-b2cb4d361974",
+      "stageAEnumMs" : 181,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:46Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft07_bulk500_unchanged"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 516,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:46Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "1be2df4b-3b8e-4a21-9040-55f3bf3d9ef8",
+      "stageAEnumMs" : 170,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:46Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft07_concurrent_playback_scan"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : true,
+      "completedFullEnum" : false,
+      "dbCommitMs" : 81,
+      "dbWriteRows" : 450,
+      "errorsCount" : 0,
+      "fileContentOpens" : 150,
+      "filesAdded" : 150,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 16,
+      "filesTotal" : 516,
+      "finishedAt" : "2026-12-05T03:37:45Z",
+      "metadataParseCount" : 150,
+      "scanRunId" : "05d9b76a-8100-4a5a-995a-d772a815f253",
+      "stageAEnumMs" : 173,
+      "stageBParseMs" : 135,
+      "startedAt" : "2026-12-05T03:37:45Z",
+      "statEntriesInspected" : 520,
+      "trigger" : "guided_ft07_bulk500_interrupt_30pct"
+    },
+    {
+      "artworkDecodeCount" : 1,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 13,
+      "dbWriteRows" : 48,
+      "errorsCount" : 2,
+      "fileContentOpens" : 16,
+      "filesAdded" : 14,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 0,
+      "filesTotal" : 16,
+      "finishedAt" : "2026-12-05T03:37:44Z",
+      "metadataParseCount" : 16,
+      "scanRunId" : "efba28ce-261f-4b99-bce1-4b50e2ed47ca",
+      "stageAEnumMs" : 7,
+      "stageBParseMs" : 120,
+      "startedAt" : "2026-12-05T03:37:44Z",
+      "statEntriesInspected" : 20,
+      "trigger" : "guided_ft01_initial"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 16,
+      "filesTotal" : 16,
+      "finishedAt" : "2026-12-05T03:37:44Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "5a168e67-e903-452e-9aaf-5ad598dcf401",
+      "stageAEnumMs" : 7,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:44Z",
+      "statEntriesInspected" : 20,
+      "trigger" : "guided_ft02_unchanged"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 2,
+      "dbWriteRows" : 2,
+      "errorsCount" : 0,
+      "fileContentOpens" : 1,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 1,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 15,
+      "filesTotal" : 16,
+      "finishedAt" : "2026-12-05T03:37:44Z",
+      "metadataParseCount" : 1,
+      "scanRunId" : "03a50645-afaa-42bf-81a4-b42570947df5",
+      "stageAEnumMs" : 7,
+      "stageBParseMs" : 4,
+      "startedAt" : "2026-12-05T03:37:44Z",
+      "statEntriesInspected" : 20,
+      "trigger" : "guided_ft02_retag_c"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 2,
+      "dbWriteRows" : 5,
+      "errorsCount" : 0,
+      "fileContentOpens" : 2,
+      "filesAdded" : 0,
+      "filesConflicts" : 1,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 15,
+      "filesTotal" : 16,
+      "finishedAt" : "2026-12-05T03:37:44Z",
+      "metadataParseCount" : 1,
+      "scanRunId" : "3f150294-5b71-42d5-9b2d-d604cc45abf8",
+      "stageAEnumMs" : 17,
+      "stageBParseMs" : 3,
+      "startedAt" : "2026-12-05T03:37:44Z",
+      "statEntriesInspected" : 20,
+      "trigger" : "guided_ft02_same_size_conflict"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 0,
+      "dbWriteRows" : 0,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 16,
+      "filesTotal" : 16,
+      "finishedAt" : "2026-12-05T03:37:44Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "763bd497-9bec-4a4e-8cc6-7d16db352fd9",
+      "stageAEnumMs" : 7,
+      "stageBParseMs" : 0,
+      "startedAt" : "2026-12-05T03:37:44Z",
+      "statEntriesInspected" : 20,
+      "trigger" : "guided_ft03_after_remove"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 1,
+      "dbWriteRows" : 1,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 1,
+      "filesSkippedUnchanged" : 15,
+      "filesTotal" : 16,
+      "finishedAt" : "2026-12-05T03:37:44Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "39487f10-87f5-4356-90f5-e39d65d547cb",
+      "stageAEnumMs" : 8,
+      "stageBParseMs" : 1,
+      "startedAt" : "2026-12-05T03:37:44Z",
+      "statEntriesInspected" : 20,
+      "trigger" : "guided_ft04_tamper"
+    },
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 1,
+      "dbWriteRows" : 1,
+      "errorsCount" : 0,
+      "fileContentOpens" : 0,
+      "filesAdded" : 0,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 1,
+      "filesSkippedUnchanged" : 15,
+      "filesTotal" : 16,
+      "finishedAt" : "2026-12-05T03:37:44Z",
+      "metadataParseCount" : 0,
+      "scanRunId" : "6cc1af5f-fe24-49b1-ae61-b714dd862add",
+      "stageAEnumMs" : 7,
+      "stageBParseMs" : 1,
+      "startedAt" : "2026-12-05T03:37:44Z",
+      "statEntriesInspected" : 20,
+      "trigger" : "guided_ft04_restore_back"
+    }
+  ],
+  "report_version" : 2,
+  "storage_timeline" : [
+    {
+      "appSupport" : {
+        "allocatedBytes" : 274432,
+        "fileCount" : 4,
+        "logicalBytes" : 212460
+      },
+      "artworkCacheFileCount" : 0,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 212460,
+      "label" : "guided_ft01_pre",
+      "music" : {
+        "allocatedBytes" : 4096,
+        "fileCount" : 1,
+        "logicalBytes" : 188
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 0,
+      "rawAudioBytes" : 0,
+      "timestamp" : "2026-12-05T03:37:44Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 409600,
+        "fileCount" : 5,
+        "logicalBytes" : 340772
+      },
+      "artworkCacheFileCount" : 1,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 143360,
+        "fileCount" : 1,
+        "logicalBytes" : 142508
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 483280,
+      "label" : "guided_ft01_post",
+      "music" : {
+        "allocatedBytes" : 23543808,
+        "fileCount" : 20,
+        "logicalBytes" : 23498478
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 2.0566618685833578,
+      "rawAudioBytes" : 23498272,
+      "timestamp" : "2026-12-05T03:37:44Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 3235840,
+        "fileCount" : 6,
+        "logicalBytes" : 3026473
+      },
+      "artworkCacheFileCount" : 1,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 143360,
+        "fileCount" : 1,
+        "logicalBytes" : 142508
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 3168981,
+      "label" : "guided_ft08_round_1",
+      "music" : {
+        "allocatedBytes" : 25591808,
+        "fileCount" : 520,
+        "logicalBytes" : 25520531
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 12.41747900937782,
+      "rawAudioBytes" : 25520325,
+      "timestamp" : "2026-12-05T03:37:47Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 3235840,
+        "fileCount" : 6,
+        "logicalBytes" : 3035291
+      },
+      "artworkCacheFileCount" : 1,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 143360,
+        "fileCount" : 1,
+        "logicalBytes" : 142508
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 3177799,
+      "label" : "guided_ft08_round_2",
+      "music" : {
+        "allocatedBytes" : 25591808,
+        "fileCount" : 520,
+        "logicalBytes" : 25520531
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 12.452031860879515,
+      "rawAudioBytes" : 25520325,
+      "timestamp" : "2026-12-05T03:37:47Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 3235840,
+        "fileCount" : 6,
+        "logicalBytes" : 3044110
+      },
+      "artworkCacheFileCount" : 1,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 143360,
+        "fileCount" : 1,
+        "logicalBytes" : 142508
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 3186618,
+      "label" : "guided_ft08_round_3",
+      "music" : {
+        "allocatedBytes" : 25591808,
+        "fileCount" : 520,
+        "logicalBytes" : 25520531
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 12.486588630826606,
+      "rawAudioBytes" : 25520325,
+      "timestamp" : "2026-12-05T03:37:47Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 3239936,
+        "fileCount" : 6,
+        "logicalBytes" : 3052929
+      },
+      "artworkCacheFileCount" : 1,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 143360,
+        "fileCount" : 1,
+        "logicalBytes" : 142508
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 3195437,
+      "label" : "guided_ft08_round_4",
+      "music" : {
+        "allocatedBytes" : 25591808,
+        "fileCount" : 520,
+        "logicalBytes" : 25520531
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 12.521145400773698,
+      "rawAudioBytes" : 25520325,
+      "timestamp" : "2026-12-05T03:37:47Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 3239936,
+        "fileCount" : 6,
+        "logicalBytes" : 3061748
+      },
+      "artworkCacheFileCount" : 1,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 143360,
+        "fileCount" : 1,
+        "logicalBytes" : 142508
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 3204256,
+      "label" : "guided_ft08_round_5",
+      "music" : {
+        "allocatedBytes" : 25591808,
+        "fileCount" : 520,
+        "logicalBytes" : 25520531
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 12.555702170720789,
+      "rawAudioBytes" : 25520325,
+      "timestamp" : "2026-12-05T03:37:47Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 3239936,
+        "fileCount" : 6,
+        "logicalBytes" : 3062327
+      },
+      "artworkCacheFileCount" : 0,
+      "availableDiskBytes" : 167911670431,
+      "caches" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 3062327,
+      "label" : "guided_ft08_after_clear",
+      "music" : {
+        "allocatedBytes" : 25591808,
+        "fileCount" : 520,
+        "logicalBytes" : 25520531
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 11.99956113411565,
+      "rawAudioBytes" : 25520325,
+      "timestamp" : "2026-12-05T03:37:48Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    },
+    {
+      "appSupport" : {
+        "allocatedBytes" : 4382720,
+        "fileCount" : 9,
+        "logicalBytes" : 3374441
+      },
+      "artworkCacheFileCount" : 1,
+      "availableDiskBytes" : 167118561775,
+      "caches" : {
+        "allocatedBytes" : 143360,
+        "fileCount" : 1,
+        "logicalBytes" : 142508
+      },
+      "documentsLeakedInternalFiles" : [
+
+      ],
+      "dupAudioBytes" : 0,
+      "extraBytes" : 3516949,
+      "label" : "ft09_after_upgrade_b2",
+      "music" : {
+        "allocatedBytes" : 25755648,
+        "fileCount" : 521,
+        "logicalBytes" : 25681402
+      },
+      "musicExcludedFromBackup" : true,
+      "overheadPercent" : 13.694646464284608,
+      "rawAudioBytes" : 25681196,
+      "timestamp" : "2026-12-05T03:51:08Z",
+      "tmpWork" : {
+        "allocatedBytes" : 0,
+        "fileCount" : 0,
+        "logicalBytes" : 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "build_number" : "1",
+  "bundle_id" : "io.github.scutlzh684.fideluneP1t3Iso.YVH7RXG9RB",
+  "case_results" : {
+    "FT-06" : {
+      "case_id" : "FT-06",
+      "details" : {
+        "app_modified_music_file_protection" : false,
+        "db_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+        "external_origin_guaranteed" : true,
+        "lock_elapsed_sec" : 20.62026309967041,
+        "locked_at" : "2026-12-05T11:54:32Z",
+        "protected_data_available_at_track2_open" : false,
+        "sqlite_error" : "",
+        "sqlite_ok" : true,
+        "track1_path" : "外部测试音频1.wav",
+        "track1_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+        "track2_completed" : true,
+        "track2_error" : "",
+        "track2_open_error" : "",
+        "track2_open_ok" : true,
+        "track2_path" : "外部测试音频2.wav",
+        "track2_protection" : "NSURLFileProtectionCompleteUntilFirstUserAuthentication",
+        "unlocked_at" : "2026-12-05T12:01:12Z"
+      },
+      "recorded_at" : "2026-12-05T12:01:13Z",
+      "status" : "PASS",
+      "summary" : "externalCopy=true, lockElapsed=20.6s, sqlOk=true, track2OpenOk=true, track2Done=true"
+    },
+    "FT-07" : {
+      "case_id" : "FT-07",
+      "details" : {
+        "active_files_count_after" : 3,
+        "baseline_count_before_add" : 2,
+        "dispatch_source_events" : 1,
+        "file_content_opens" : 1,
+        "file_presenter_events" : 1,
+        "files_added" : 1,
+        "files_skipped_unchanged" : 2,
+        "metadata_parse_count" : 1,
+        "redundant_parse_rate_percent" : 0,
+        "skipped_all_existing" : true,
+        "zero_redundant_parse" : true
+      },
+      "recorded_at" : "2026-12-05T12:01:38Z",
+      "status" : "PASS",
+      "summary" : "externalAdd=1, skippedUnchanged=2/2, opens=1, meta=1, redundant=0.00%, monitor(FP=1, DS=1)"
+    },
+    "FT-10" : {
+      "case_id" : "FT-10",
+      "details" : {
+        "added_paths" : [
+
+        ],
+        "audio_exact_match" : true,
+        "audio_file_count_after" : 3,
+        "audio_file_count_before" : 3,
+        "delete_manual_backup_intact" : "pass",
+        "delete_manual_cleared" : "pass",
+        "failure_categories" : [
+          "isolation_failed"
+        ],
+        "favorites_expected" : 2,
+        "favorites_matched" : 2,
+        "favorites_unmatched" : 0,
+        "fresh_container_empty_after_delete" : true,
+        "isolation_passed" : false,
+        "modified_paths" : [
+
+        ],
+        "organization_restored_exact" : true,
+        "playlist_items_expected" : 3,
+        "playlist_items_matched" : 3,
+        "playlist_items_unmatched" : 0,
+        "playlists_expected" : 1,
+        "playlists_restored" : 1,
+        "removed_paths" : [
+
+        ],
+        "renamed_paths" : [
+
+        ]
+      },
+      "recorded_at" : "2026-12-05T12:09:45Z",
+      "status" : "FAIL",
+      "summary" : "isolation=false, freshEmpty=true, audioExact=true (3/3), fav=2/2, plItems=3/3, categories=isolation_failed"
+    },
+    "FT-10-ISOLATION" : {
+      "case_id" : "FT-10-ISOLATION",
+      "details" : {
+        "auto_empty_passed" : true,
+        "bundle_id" : "io.github.scutlzh684.fideluneP1t3Iso.YVH7RXG9RB",
+        "coexist_choice" : "unsure",
+        "isolated_folder_choice" : "pass"
+      },
+      "recorded_at" : "2026-12-05T11:52:57Z",
+      "status" : "FAIL",
+      "summary" : "autoEmpty=true, coexist=unsure, isolatedFolder=pass"
+    }
+  },
+  "generated_at" : "2026-12-05T12:09:55Z",
+  "latest_storage_snapshot" : {
+    "appSupport" : {
+      "allocatedBytes" : 364544,
+      "fileCount" : 8,
+      "logicalBytes" : 312997
+    },
+    "artworkCacheFileCount" : 0,
+    "availableDiskBytes" : 164482095688,
+    "caches" : {
+      "allocatedBytes" : 0,
+      "fileCount" : 0,
+      "logicalBytes" : 0
+    },
+    "documentsLeakedInternalFiles" : [
+
+    ],
+    "dupAudioBytes" : 0,
+    "extraBytes" : 312997,
+    "label" : "supplement_export_snapshot",
+    "music" : {
+      "allocatedBytes" : 8654848,
+      "fileCount" : 4,
+      "logicalBytes" : 8644184
+    },
+    "musicExcludedFromBackup" : true,
+    "overheadPercent" : 3.620975761673189,
+    "rawAudioBytes" : 8643996,
+    "timestamp" : "2026-12-05T12:09:55Z",
+    "tmpWork" : {
+      "allocatedBytes" : 0,
+      "fileCount" : 0,
+      "logicalBytes" : 0
+    }
+  },
+  "library_counts" : {
+    "albums_total" : 1,
+    "favorites_count" : 2,
+    "physical_files_active" : 3,
+    "playlists_count" : 1,
+    "scan_runs_count" : 1,
+    "tracks_active" : 3,
+    "tracks_conflict" : 0,
+    "tracks_missing" : 0,
+    "tracks_removed" : 0
+  },
+  "manual_observations" : {
+    "ft10_coexist_with_build2_and_build20" : {
+      "choice" : "unsure",
+      "key" : "ft10_coexist_with_build2_and_build20",
+      "label" : "原测试版与正式播放器未被覆盖、数据完好并存",
+      "recorded_at" : "2026-12-05T11:52:57Z"
+    },
+    "ft10_delete_cleared_container" : {
+      "choice" : "pass",
+      "key" : "ft10_delete_cleared_container",
+      "label" : "删除补测 App 后「文件」App 内原容器目录已清空",
+      "recorded_at" : "2026-12-05T12:09:45Z"
+    },
+    "ft10_external_backup_survived_delete" : {
+      "choice" : "pass",
+      "key" : "ft10_external_backup_survived_delete",
+      "label" : "删除补测 App 后容器外保存的音乐和备份文件完好无损",
+      "recorded_at" : "2026-12-05T12:09:45Z"
+    },
+    "ft10_isolated_files_app_folder" : {
+      "choice" : "pass",
+      "key" : "ft10_isolated_files_app_folder",
+      "label" : "在「文件」App 看到独立的补测文件夹且 Music 为空",
+      "recorded_at" : "2026-12-05T11:52:57Z"
+    }
+  },
+  "organization_digest" : "f9c839ea5584656251efa2c9",
+  "recent_scan_runs" : [
+    {
+      "artworkDecodeCount" : 0,
+      "cancelled" : false,
+      "completedFullEnum" : true,
+      "dbCommitMs" : 4,
+      "dbWriteRows" : 9,
+      "errorsCount" : 0,
+      "fileContentOpens" : 3,
+      "filesAdded" : 3,
+      "filesConflicts" : 0,
+      "filesMissing" : 0,
+      "filesModified" : 0,
+      "filesRebound" : 0,
+      "filesSkippedUnchanged" : 0,
+      "filesTotal" : 3,
+      "finishedAt" : "2026-12-05T12:09:45Z",
+      "metadataParseCount" : 3,
+      "scanRunId" : "0ffc11fb-3f29-4b37-bcc1-840ce1631b4b",
+      "stageAEnumMs" : 5,
+      "stageBParseMs" : 9,
+      "startedAt" : "2026-12-05T12:09:45Z",
+      "statEntriesInspected" : 4,
+      "trigger" : "supplement_ft10_post_reinstall_scan"
+    }
+  ],
+  "report_scope" : "p1_t3_supplemental",
+  "report_version" : 2,
+  "storage_timeline" : [
+
+  ]
+}

@@ -1,5 +1,7 @@
 # Fidelune P1-T3 自动化验证报告与真机待测交接清单
 
+此文保存真机测试前的 CI 取证与交接清单。2026-12-05 的实测状态与 FT-10 适用范围见[阶段 1 真机报告](../PHASE1_POC_REPORT.md#iphone-17-真机验收2026-12-05)与[补测独立分析](real-device-supplement/acceptance-analysis.md)。
+
 - **对应方案**：[P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md](../P1_T3_FILE_ACCESS_VERIFICATION_PLAN.md)
 - **验证分支**：`feat/p1-t3`
 - **构建与测试提交**：`a368bf749f8f6f1fbda53a86a0fcf9eeb42eb44f`（含 `9692955` FT-09 逐文件 SHA-256 升级基线修复 + `a368bf7` 诊断 JSON 非转义斜杠与结构化校验）
