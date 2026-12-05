@@ -1,0 +1,79 @@
+workflows:
+  p1-t3-ios:
+    name: P1-T3 iOS verification & unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    working_directory: spikes/p1-t3
+    environment:
+      flutter: '3.44.0'
+      xcode: '26.3'
+      vars:
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/.cache/fidelune/p1t3
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: feat/p1-t3
+          include: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        includes:
+          - spikes/p1-t3/
+    scripts:
+      - name: Show toolchain and generate verified fixtures
+        script: |
+          set -euo pipefail
+          work_dir="$CM_BUILD_DIR/.ci-p1t3"
+          mkdir -p "$work_dir"
+          uname -m
+          xcodebuild -version
+          flutter --version
+          bash tools/build_fixtures.sh "$work_dir" 2>&1 | tee "$work_dir/python-tests.log"
+      - name: Analyze and test Flutter
+        script: |
+          set -euo pipefail
+          bash tools/test_flutter.sh 2>&1 | tee "$CM_BUILD_DIR/.ci-p1t3/flutter-tests.log"
+      - name: Restore or build and verify libFLAC XCFramework
+        script: |
+          set -euo pipefail
+          work_dir="$CM_BUILD_DIR/.ci-p1t3"
+          cache_dir="$HOME/.cache/fidelune/p1t3"
+          framework=ios/Frameworks/Flac.xcframework
+          # Invalidate the cached binaries if the compiler, SDKs or build recipe change.
+          key="$({
+            uname -m
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-build-version
+            xcrun --sdk iphonesimulator --show-sdk-build-version
+            shasum -a 256 tools/build_libflac_ios.sh
+          } | shasum -a 256 | cut -d ' ' -f 1)"
+          if [ -d "$cache_dir/Flac.xcframework" ] &&
+             [ "$(cat "$cache_dir/key" 2>/dev/null)" = "$key" ]; then
+            echo "Using cached libFLAC XCFramework"
+            ditto "$cache_dir/Flac.xcframework" "$framework"
+          else
+            command -v cmake >/dev/null || brew install cmake
+            bash tools/build_libflac_ios.sh "$work_dir/fidelune-libflac-build"
+            mkdir -p "$cache_dir"
+            rm -rf "$cache_dir/Flac.xcframework"
+            ditto "$framework" "$cache_dir/Flac.xcframework"
+            printf '%s\n' "$key" > "$cache_dir/key"
+          fi
+          bash tools/verify_libflac_ios.sh "$work_dir"
+      - name: Run iOS Simulator XCTest
+        script: bash tools/test_ios_simulator.sh "$CM_BUILD_DIR/.ci-p1t3"
+      - name: Archive and verify all three unsigned IPAs and dSYMs
+        script: bash tools/archive_unsigned_ipas.sh "$CM_BUILD_DIR/.ci-p1t3" "Codemagic mac_mini_m2"
+    artifacts:
+      - .ci-p1t3/p1t3/*.ipa
+      - .ci-p1t3/p1t3/*-dsyms.zip
+      - .ci-p1t3/p1t3/build-info.txt
+      - .ci-p1t3/p1t3/fixtures-manifest-sha256.json
+      - .ci-p1t3/fixtures-p1t3.zip
+      - .ci-p1t3/*-tests.log
+      - .ci-p1t3/xctest-results.log
