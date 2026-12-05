@@ -780,6 +780,219 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(eval.failureCategories, ["legacy_baseline_missing_hashes"])
   }
 
+  // MARK: - Supplemental Verification Flow (FT-06 External / FT-07 External Add / FT-10 Isolation & Delete-Restore)
+
+  private func makeSupplementCoordinator(
+    forLayout l: SandboxLayoutManager,
+    store s: LibraryStore,
+    scanner sc: IncrementalScanner,
+    seeder sd: SyntheticFixtureSeeder
+  ) -> (SupplementalVerificationCoordinator, DiagnosticsReporter) {
+    let lp = LockScreenAndMonitorProbe(layout: l, store: s)
+    let rp = DiagnosticsReporter(layout: l)
+    let sup = SupplementalVerificationCoordinator(
+      layout: l,
+      store: s,
+      scanner: sc,
+      lockProbe: lp,
+      reporter: rp,
+      seeder: sd,
+      buildNumberProvider: { "1" },
+      bundleIdProvider: { "io.github.scutlzh684.fideluneP1t3Iso" }
+    )
+    return (sup, rp)
+  }
+
+  func testSupplementFlow_IsolationExternalAddBackupDeleteReinstallAndExactRestore() throws {
+    let (sup1, rp1) = makeSupplementCoordinator(forLayout: layout, store: store, scanner: scanner, seeder: seeder)
+
+    // 1. Fresh empty container isolation check (FT-10 part 1)
+    let isoState = sup1.startFreshSupplementalFlow()
+    XCTAssertEqual(isoState["isolationAutoEmptyPassed"] as? Bool, true)
+    XCTAssertEqual(isoState["isolationAudioCount"] as? Int, 0)
+
+    // Export 3 sample WAVs ONLY into tmp/ -> Documents/Music/ must remain 100% empty!
+    let sampleURLs = try sup1.prepareExternalSampleAudioFiles()
+    XCTAssertEqual(sampleURLs.count, 3)
+    XCTAssertTrue(try layout.sha256AllMusicAudioFiles().isEmpty, "Sample export must NEVER write to Documents/Music/")
+
+    // Save external copies outside the sandbox container (simulating iOS Files App external folder)
+    let externalBackupFolder = FileManager.default.temporaryDirectory
+      .appendingPathComponent("fidelune-external-folder-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: externalBackupFolder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: externalBackupFolder) }
+    var externalSampleCopies: [URL] = []
+    for u in sampleURLs {
+      let dst = externalBackupFolder.appendingPathComponent(u.lastPathComponent)
+      try FileManager.default.copyItem(at: u, to: dst)
+      externalSampleCopies.append(dst)
+    }
+    sup1.cleanupExternalSampleTempFiles()
+    XCTAssertEqual(layout.measureDirectory(layout.tmpWorkURL).logicalBytes, 0)
+
+    let afterIso = sup1.submitIsolationObservations(coexistChoice: "pass", folderChoice: "pass")
+    XCTAssertEqual(afterIso["stage"] as? String, "external_lock_screen")
+
+    // 2. Simulate user copying 2 external WAVs (22s each) from external folder into Documents/Music/
+    for src in externalSampleCopies.prefix(2) {
+      let dst = layout.musicRootURL.appendingPathComponent(src.lastPathComponent)
+      try FileManager.default.copyItem(at: src, to: dst)
+    }
+    let afterInitScan = sup1.scanInitialExternalFiles()
+    XCTAssertEqual(afterInitScan["externalInitialScanned"] as? Bool, true)
+    XCTAssertEqual(afterInitScan["externalInitialCount"] as? Int, 2)
+    XCTAssertGreaterThanOrEqual((afterInitScan["externalTrack1DurationSec"] as? Double) ?? 0, 21.0)
+
+    // Record simulated FT-06 PASS result in reporter (real lock-screen >15s runs on physical iPhone)
+    rp1.recordCaseResult(
+      caseId: "FT-06",
+      status: "PASS",
+      summary: "externalCopy=true, lockElapsed=18.5s, sqlOk=true, track2OpenOk=true, track2Done=true",
+      details: ["external_origin_guaranteed": true]
+    )
+
+    // 3. Stage 3: External newly added file detection (FT-07)
+    _ = sup1.advanceToExternalAddStep()
+    let thirdExternal = externalSampleCopies[2]
+    try FileManager.default.copyItem(
+      at: thirdExternal,
+      to: layout.musicRootURL.appendingPathComponent(thirdExternal.lastPathComponent)
+    )
+    let afterAdd = sup1.verifyExternalAddedFiles()
+    XCTAssertEqual(afterAdd["externalAddPassed"] as? Bool, true)
+    XCTAssertEqual(afterAdd["stage"] as? String, "backup_and_delete")
+    // Verify scan_runs shows exactly 1 added, 2 unchanged skipped, 0 redundant parse
+    let runs = try store.fetchRecentScanRuns(limit: 5)
+    let addRun = try XCTUnwrap(runs.first { $0.trigger == "supplement_ft07_external_add" })
+    XCTAssertEqual(addRun.filesAdded, 1)
+    XCTAssertEqual(addRun.filesSkippedUnchanged, 2)
+    XCTAssertEqual(addRun.fileContentOpens, 1)
+    XCTAssertEqual(addRun.metadataParseCount, 1)
+    XCTAssertEqual(addRun.redundantParseRatePercent, 0.0)
+
+    // 4. Stage 4: Export pre-delete backup files (playlists_export.json + checkpoint.json) outside container
+    let backupURLs = try sup1.preparePreDeleteBackupBundle()
+    XCTAssertEqual(backupURLs.count, 2)
+    let savedBackupData: [(filename: String, data: Data)] = try backupURLs.map { u in
+      (filename: u.lastPathComponent, data: try Data(contentsOf: u))
+    }
+    sup1.cleanupPreDeleteBackupTempFiles()
+
+    // 5. Simulate REAL Delete App: completely destroy sandbox container and create brand-new reinstalled container!
+    store.close()
+    try FileManager.default.removeItem(at: tempRoot)
+    try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+
+    layout = try SandboxLayoutManager(customRootURL: tempRoot)
+    store = try LibraryStore(layout: layout)
+    scanner = IncrementalScanner(layout: layout, store: store)
+    seeder = SyntheticFixtureSeeder(layout: layout)
+
+    let (sup2, rp2) = makeSupplementCoordinator(forLayout: layout, store: store, scanner: scanner, seeder: seeder)
+    let reinstallState = sup2.enterReinstallRestoreMode()
+    XCTAssertEqual(reinstallState["freshContainerEmpty"] as? Bool, true)
+    XCTAssertEqual(reinstallState["stage"] as? String, "reinstall_restore")
+
+    // Copy all 3 backed-up external WAVs back into the reinstalled container's Documents/Music/
+    for src in externalSampleCopies {
+      let dst = layout.musicRootURL.appendingPathComponent(src.lastPathComponent)
+      try FileManager.default.copyItem(at: src, to: dst)
+    }
+
+    // Import both backup JSONs (playlist export + checkpoint)
+    let afterImport = sup2.importBackupFiles(savedBackupData)
+    XCTAssertEqual(afterImport["importedPlaylistReady"] as? Bool, true)
+    XCTAssertEqual(afterImport["importedCheckpointReady"] as? Bool, true)
+
+    // Verify full post-reinstall restore integrity
+    let finalState = sup2.verifyPostReinstallRestore(deletedClearedChoice: "pass", backupIntactChoice: "pass")
+    XCTAssertEqual(finalState["stage"] as? String, "complete")
+    XCTAssertEqual(finalState["restorePassed"] as? Bool, true)
+    XCTAssertEqual(finalState["overallAllPassed"] as? Bool, true)
+
+    let eval = try XCTUnwrap(sup2.lastRestoreEvaluation)
+    XCTAssertTrue(eval.passed)
+    XCTAssertTrue(eval.audioExactMatch)
+    XCTAssertTrue(eval.organizationRestoredExact)
+    XCTAssertEqual(eval.audioFileCountBefore, 3)
+    XCTAssertEqual(eval.audioFileCountAfter, 3)
+    XCTAssertEqual(eval.favoritesMatched, 2)
+    XCTAssertEqual(eval.playlistItemsMatched, 3)
+    XCTAssertEqual(eval.favoritesUnmatched, 0)
+    XCTAssertEqual(eval.playlistItemsUnmatched, 0)
+    XCTAssertTrue(eval.failureCategories.isEmpty)
+
+    // Verify unified supplemental report contains pre-delete FT-06/FT-07/FT-10-ISOLATION + post-reinstall FT-10!
+    let exported = try rp2.exportSupplementalReports(store: store, buildNumber: "1")
+    let md = exported["md_preview"] ?? ""
+    XCTAssertTrue(md.contains("| `FT-06` | `PASS` |"))
+    XCTAssertTrue(md.contains("| `FT-07` | `PASS` |"))
+    XCTAssertTrue(md.contains("| `FT-10` | `PASS` |"))
+    XCTAssertTrue(md.contains("| `FT-10-ISOLATION` | `PASS` |"))
+  }
+
+  func testSupplementFlow_PostReinstallRestoreDetectsTamperedOrMissingAudio() throws {
+    let (sup1, _) = makeSupplementCoordinator(forLayout: layout, store: store, scanner: scanner, seeder: seeder)
+    _ = sup1.startFreshSupplementalFlow()
+    let sampleURLs = try sup1.prepareExternalSampleAudioFiles()
+    _ = sup1.submitIsolationObservations(coexistChoice: "pass", folderChoice: "pass")
+
+    // Copy 2 samples into Music/
+    for src in sampleURLs.prefix(2) {
+      try FileManager.default.copyItem(at: src, to: layout.musicRootURL.appendingPathComponent(src.lastPathComponent))
+    }
+    sup1.cleanupExternalSampleTempFiles()
+    _ = sup1.scanInitialExternalFiles()
+    let backupURLs = try sup1.preparePreDeleteBackupBundle()
+    let savedBackupData: [(filename: String, data: Data)] = try backupURLs.map { (filename: $0.lastPathComponent, data: try Data(contentsOf: $0)) }
+    sup1.cleanupPreDeleteBackupTempFiles()
+
+    // Simulate Delete App & fresh reinstall
+    store.close()
+    try FileManager.default.removeItem(at: tempRoot)
+    try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+    layout = try SandboxLayoutManager(customRootURL: tempRoot)
+    store = try LibraryStore(layout: layout)
+    scanner = IncrementalScanner(layout: layout, store: store)
+    seeder = SyntheticFixtureSeeder(layout: layout)
+
+    let (sup2, _) = makeSupplementCoordinator(forLayout: layout, store: store, scanner: scanner, seeder: seeder)
+    _ = sup2.enterReinstallRestoreMode()
+    // Put back only 1 file with MODIFIED content (missing the 2nd file!)
+    try seeder.writeSyntheticWav(
+      to: layout.musicRootURL.appendingPathComponent("外部测试音频1.wav"),
+      sampleRate: 44_100, bitDepth: 16, channels: 2, frames: 44_100 * 22, freqHz: 777.0,
+      title: "Tampered", album: "Tampered", artist: "Tampered"
+    )
+    _ = sup2.importBackupFiles(savedBackupData)
+    let res = sup2.verifyPostReinstallRestore(deletedClearedChoice: "pass", backupIntactChoice: "pass")
+    XCTAssertEqual(res["restorePassed"] as? Bool, false)
+    let eval = try XCTUnwrap(sup2.lastRestoreEvaluation)
+    XCTAssertFalse(eval.passed)
+    XCTAssertFalse(eval.audioExactMatch)
+    XCTAssertTrue(eval.failureCategories.contains("audio_files_missing"))
+    XCTAssertTrue(eval.failureCategories.contains("audio_content_changed"))
+    XCTAssertTrue(eval.failureCategories.contains("organization_restore_mismatch"))
+  }
+
+  func testSupplementFlow_RejectsTooShortExternalAudioForLockScreen() throws {
+    let (sup, _) = makeSupplementCoordinator(forLayout: layout, store: store, scanner: scanner, seeder: seeder)
+    _ = sup.startFreshSupplementalFlow()
+    _ = sup.submitIsolationObservations(coexistChoice: "pass", folderChoice: "pass")
+
+    // Place 2 very short (1-second) WAV files -> must be rejected before starting FT-06 lock screen test
+    for idx in 1...2 {
+      try seeder.writeSyntheticWav(
+        to: layout.musicRootURL.appendingPathComponent("short_\(idx).wav"),
+        sampleRate: 44_100, bitDepth: 16, channels: 2, frames: 44_100, freqHz: 440.0,
+        title: "Short \(idx)", album: "Short", artist: "Test"
+      )
+    }
+    let state = sup.scanInitialExternalFiles()
+    XCTAssertEqual(state["externalInitialScanned"] as? Bool, false)
+    XCTAssertEqual(state["bannerIsError"] as? Bool, true)
+  }
+
   // MARK: - Helper: Create ALAC (.m4a) CUE Image Pair via CoreAudio ExtAudioFile
 
   private func seedAlacCuePair(in dir: URL, baseName: String) throws {

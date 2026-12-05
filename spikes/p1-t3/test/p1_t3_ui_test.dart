@@ -108,4 +108,144 @@ void main() {
       expect(calls, contains('exportAndShareAcceptanceReport'));
     },
   );
+
+  testWidgets(
+    'supplemental flow hides jargon and supports fresh isolation-lock-add-backup plus reinstall restore',
+    (tester) async {
+      final calls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('fidelune/p1t3');
+
+      Map<String, dynamic> supState(
+        String stage, {
+        int step = 0,
+        bool scanned = false,
+        bool lockDone = false,
+        bool backedUp = false,
+        bool plReady = false,
+        bool cpReady = false,
+      }) =>
+          {
+            'stage': stage,
+            'currentStepIndex': step,
+            'totalSteps': 5,
+            'bannerMessage': '当前状态正常',
+            'bannerIsError': false,
+            'samplesExported': false,
+            'externalInitialScanned': scanned,
+            'lockTestStarted': lockDone,
+            'lockTestFinished': lockDone,
+            'lockTestPassed': lockDone,
+            'lockTestSummary': lockDone ? '锁屏连续读取通过' : null,
+            'preDeleteBackupExported': backedUp,
+            'importedPlaylistReady': plReady,
+            'importedCheckpointReady': cpReady,
+            'overallAllPassed': stage == 'complete',
+            'restoreSummary': stage == 'complete' ? '全部恢复一致' : null,
+            'checks': [
+              {
+                'id': 'isolation',
+                'title': '独立容器隔离检查',
+                'status': step >= 2 ? 'pass' : 'pending',
+                'summary': '正常',
+              },
+              {
+                'id': 'delete_restore',
+                'title': '删除重装与外部备份恢复',
+                'status': stage == 'complete' ? 'pass' : 'pending',
+                'summary': '正常',
+              },
+            ],
+          };
+
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        switch (call.method) {
+          case 'supplementGetState':
+            return supState('welcome', step: 0);
+          case 'supplementStartFresh':
+            return supState('isolation', step: 1);
+          case 'supplementSubmitIsolation':
+            return supState('external_lock_screen', step: 2, scanned: false);
+          case 'supplementScanInitialExternal':
+            return supState('external_lock_screen', step: 2, scanned: true);
+          case 'supplementStartLockScreen':
+            return supState('external_lock_screen',
+                step: 2, scanned: true, lockDone: true);
+          case 'supplementAdvanceToExternalAdd':
+            return supState('external_add', step: 3);
+          case 'supplementVerifyExternalAdd':
+            return supState('backup_and_delete', step: 4, backedUp: false);
+          case 'supplementExportPreDeleteBackup':
+            return supState('backup_and_delete', step: 4, backedUp: true);
+          case 'supplementEnterReinstallRestore':
+            return supState('reinstall_restore', step: 5);
+          case 'supplementPickBackupFiles':
+            return supState('reinstall_restore',
+                step: 5, plReady: true, cpReady: true);
+          case 'supplementVerifyRestore':
+            return supState('complete', step: 5, plReady: true, cpReady: true);
+          case 'supplementExportReport':
+            return {'exported': true, 'file_count': 3};
+          default:
+            return supState('welcome', step: 0);
+        }
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await tester.pumpWidget(const FideluneVerifyApp(appMode: 'supplemental'));
+      await tester.pumpAndSettle();
+
+      // Zero technical jargon on UI
+      expect(find.text('Fidelune 补充验收'), findsOneWidget);
+      expect(find.text('开始补充测试'), findsOneWidget);
+      expect(find.text('我已删掉重装，继续恢复验证'), findsOneWidget);
+      expect(find.textContaining('FT-06'), findsNothing);
+      expect(find.textContaining('FT-07'), findsNothing);
+      expect(find.textContaining('FT-10'), findsNothing);
+      expect(find.textContaining('SHA-256'), findsNothing);
+      expect(find.textContaining('Bundle ID'), findsNothing);
+
+      // Walk fresh flow: welcome -> isolation -> external lock -> external add -> backup_and_delete
+      await tester.tap(find.text('开始补充测试'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('确认无误，进入下一步'));
+      await tester.tap(find.text('确认无误，进入下一步'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('我已拷入 2 首音频，开始检查'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('开始锁屏连续读取测试'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('继续下一步'));
+      await tester.tap(find.text('继续下一步'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('我已新增 1 首音频，立即核验'));
+      await tester.tap(find.text('我已新增 1 首音频，立即核验'));
+      await tester.pumpAndSettle();
+      expect(find.text('导出歌单与进度恢复包'), findsOneWidget);
+      await tester.ensureVisible(find.text('导出歌单与进度恢复包'));
+      await tester.tap(find.text('导出歌单与进度恢复包'));
+      await tester.pumpAndSettle();
+      expect(calls, contains('supplementExportPreDeleteBackup'));
+
+      // Walk post-reinstall restore flow in a fresh widget tree
+      await tester.pumpWidget(const FideluneVerifyApp(appMode: 'supplemental', key: ValueKey('reinstalled')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('我已删掉重装，继续恢复验证'));
+      await tester.tap(find.text('我已删掉重装，继续恢复验证'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('选择之前导出的恢复备份文件'));
+      await tester.tap(find.text('选择之前导出的恢复备份文件'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('核验恢复完整性'));
+      await tester.tap(find.text('核验恢复完整性'));
+      await tester.pumpAndSettle();
+      expect(find.text('一键导出完整补测报告'), findsOneWidget);
+      await tester.ensureVisible(find.text('一键导出完整补测报告'));
+      await tester.tap(find.text('一键导出完整补测报告'));
+      await tester.pumpAndSettle();
+      expect(calls, contains('supplementExportReport'));
+    },
+  );
 }

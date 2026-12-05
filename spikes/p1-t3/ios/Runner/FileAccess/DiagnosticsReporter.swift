@@ -11,6 +11,9 @@ final class DiagnosticsReporter {
   var jsonlURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-diagnostics.jsonl") }
   var reportJsonURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-acceptance-report.json") }
   var reportMdURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-acceptance-report.md") }
+  var supplementJsonlURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-supplement-diagnostics.jsonl") }
+  var supplementReportJsonURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-supplement-report.json") }
+  var supplementReportMdURL: URL { layout.diagnosticsURL.appendingPathComponent("p1-t3-supplement-report.md") }
   private var persistedStateURL: URL { layout.diagnosticsURL.appendingPathComponent("reporter-state.json") }
 
   private var caseResults: [String: [String: Any]] = [:]
@@ -92,7 +95,7 @@ final class DiagnosticsReporter {
         "event": event,
         "payload": sanitizeForRedaction(payload),
       ]
-      if let data = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]),
+      if let data = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys, .withoutEscapingSlashes]),
          let line = String(data: data, encoding: .utf8) {
         let bytes = Data((line + "\n").utf8)
         if layout.fileManager.fileExists(atPath: jsonlURL.path),
@@ -217,6 +220,152 @@ final class DiagnosticsReporter {
       "json_path": reportJsonURL.path,
       "md_path": reportMdURL.path,
       "jsonl_path": jsonlURL.path,
+      "md_preview": md,
+    ]
+  }
+
+  func exportCheckpointRawState() -> (
+    caseResults: [String: [String: Any]],
+    manualObservations: [String: [String: Any]],
+    jsonlLines: [String]
+  ) {
+    queue.sync {
+      let lines: [String]
+      if let text = try? String(contentsOf: jsonlURL, encoding: .utf8) {
+        lines = text.split(whereSeparator: \.isNewline).map(String.init)
+      } else {
+        lines = []
+      }
+      return (caseResults, manualObservations, lines)
+    }
+  }
+
+  func mergeImportedCheckpointState(
+    caseResults importedCases: [String: [String: Any]],
+    manualObservations importedManual: [String: [String: Any]],
+    preDeleteJsonlLines: [String]
+  ) {
+    queue.sync {
+      for (k, v) in importedCases where caseResults[k] == nil {
+        caseResults[k] = v
+      }
+      for (k, v) in importedManual where manualObservations[k] == nil {
+        manualObservations[k] = v
+      }
+      savePersistedStateUnlocked()
+
+      var existingLines: [String] = []
+      if let text = try? String(contentsOf: jsonlURL, encoding: .utf8) {
+        existingLines = text.split(whereSeparator: \.isNewline).map(String.init)
+      }
+      var merged: [String] = []
+      var seen = Set<String>()
+      for l in preDeleteJsonlLines + existingLines {
+        if !l.isEmpty && !seen.contains(l) {
+          seen.insert(l)
+          merged.append(l)
+        }
+      }
+      let combined = merged.joined(separator: "\n") + (merged.isEmpty ? "" : "\n")
+      try? Data(combined.utf8).write(to: jsonlURL, options: .atomic)
+    }
+  }
+
+  func exportSupplementalReports(store: LibraryStore, buildNumber: String) throws -> [String: String] {
+    let counts = try store.quickReadHealthCheck()
+    let recentScans = try store.fetchRecentScanRuns(limit: 25)
+    let latestStorage = layout.captureStorageSnapshot(label: "supplement_export_snapshot")
+    let digest = try store.organizationDigest()
+
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+
+    let scansJsonObj = (try? JSONSerialization.jsonObject(with: encoder.encode(recentScans))) ?? []
+    let storageObj = (try? JSONSerialization.jsonObject(with: encoder.encode(latestStorage))) ?? [:]
+    let timelineObj = (try? JSONSerialization.jsonObject(with: encoder.encode(queue.sync { storageTimeline }))) ?? []
+    let casesObj = queue.sync { caseResults }
+    let manualObj = queue.sync { manualObservations }
+
+    let rootReport: [String: Any] = [
+      "report_version": 2,
+      "report_scope": "p1_t3_supplemental",
+      "generated_at": ISO8601DateFormatter().string(from: Date()),
+      "bundle_id": Bundle.main.bundleIdentifier ?? "io.github.scutlzh684.fideluneP1t3Iso",
+      "build_number": buildNumber,
+      "organization_digest": digest,
+      "library_counts": counts,
+      "latest_storage_snapshot": storageObj,
+      "storage_timeline": timelineObj,
+      "recent_scan_runs": scansJsonObj,
+      "case_results": casesObj,
+      "manual_observations": manualObj,
+    ]
+
+    let jsonData = try JSONSerialization.data(
+      withJSONObject: sanitizeForRedaction(rootReport),
+      options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    )
+    try jsonData.write(to: supplementReportJsonURL, options: .atomic)
+
+    if layout.fileManager.fileExists(atPath: jsonlURL.path) {
+      let rawJsonl = try Data(contentsOf: jsonlURL)
+      try rawJsonl.write(to: supplementJsonlURL, options: .atomic)
+    } else {
+      try Data().write(to: supplementJsonlURL, options: .atomic)
+    }
+
+    var md = """
+      # Fidelune P1-T3 Supplemental Verification Report (FT-06 / FT-07 / FT-10)
+
+      - Generated: `\(ISO8601DateFormatter().string(from: Date()))`
+      - Bundle ID: `\(Bundle.main.bundleIdentifier ?? "io.github.scutlzh684.fideluneP1t3Iso")`
+      - Build Number: `\(buildNumber)`
+      - Scope: `FT-06 (External Files App Copy Lock-Screen)` · `FT-07 (External Added File Detection)` · `FT-10 (Container Isolation & Delete/Reinstall Restore)`
+      - Organization Digest: `\(digest)`
+      - Music Excluded From Backup: `\(latestStorage.musicExcludedFromBackup)`
+      - Documents Leaked Internal Files: `\(latestStorage.documentsLeakedInternalFiles.count)`
+      - Raw Audio Bytes: `\(latestStorage.rawAudioBytes)` B
+      - Duplicate Audio Bytes (Caches+tmp): `\(latestStorage.dupAudioBytes)` B
+      - Temporary Work Dir Bytes: `\(latestStorage.tmpWork.logicalBytes)` B
+
+      ## Supplemental Case Summary
+
+      | Case | Status | Summary |
+      | --- | --- | --- |
+      """
+    for cid in ["FT-06", "FT-07", "FT-10", "FT-10-ISOLATION"] {
+      if let entry = casesObj[cid] {
+        let st = entry["status"] as? String ?? "PENDING"
+        let sum = (entry["summary"] as? String ?? "").replacingOccurrences(of: "|", with: "/")
+        md += "\n| `\(cid)` | `\(st)` | \(sum) |"
+      } else if cid != "FT-10-ISOLATION" {
+        md += "\n| `\(cid)` | `PENDING` | Not yet executed on this device |"
+      }
+    }
+
+    if !manualObj.isEmpty {
+      md += "\n\n## Manual Observations (Tester Confirmed)\n\n| Item | Choice | Recorded At |\n| --- | --- | --- |"
+      for k in manualObj.keys.sorted() {
+        if let m = manualObj[k] {
+          let label = (m["label"] as? String ?? k).replacingOccurrences(of: "|", with: "/")
+          let choice = (m["choice"] as? String ?? "").replacingOccurrences(of: "|", with: "/")
+          let ts = m["recorded_at"] as? String ?? ""
+          md += "\n| \(label) | `\(choice)` | \(ts) |"
+        }
+      }
+    }
+
+    md += "\n\n## Recent Scan Runs\n\n| Trigger | FullEnum | Stat | Opens | MetaParse | ArtDecode | RedundantRate | StageA ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"
+    for r in recentScans {
+      md += "\n| `\(r.trigger)` | `\(r.completedFullEnum)` | \(r.statEntriesInspected) | \(r.fileContentOpens) | \(r.metadataParseCount) | \(r.artworkDecodeCount) | \(String(format: "%.2f%%", r.redundantParseRatePercent)) | \(r.stageAEnumMs) |"
+    }
+    md += "\n"
+
+    try Data(md.utf8).write(to: supplementReportMdURL, options: .atomic)
+    return [
+      "json_path": supplementReportJsonURL.path,
+      "md_path": supplementReportMdURL.path,
+      "jsonl_path": supplementJsonlURL.path,
       "md_preview": md,
     ]
   }

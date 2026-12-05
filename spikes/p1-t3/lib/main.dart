@@ -1,22 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'supplemental_verify_page.dart';
+
+const String kFideluneAppMode = String.fromEnvironment(
+  'FIDELUNE_APP_MODE',
+  defaultValue: 'standard',
+);
+
 void main() => runApp(const FideluneVerifyApp());
 
 class FideluneVerifyApp extends StatelessWidget {
-  const FideluneVerifyApp({super.key});
+  const FideluneVerifyApp({super.key, this.appMode = kFideluneAppMode});
+
+  final String appMode;
 
   @override
   Widget build(BuildContext context) {
+    final isSupplemental = appMode == 'supplemental';
     return MaterialApp(
-      title: 'Fidelune 文件验证',
+      title: isSupplemental ? 'Fidelune 补充验收' : 'Fidelune 文件验证',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF1B5E8A),
         scaffoldBackgroundColor: const Color(0xFFF5F7FA),
         useMaterial3: true,
       ),
-      home: const GuidedVerifyPage(),
+      home: isSupplemental
+          ? const SupplementalVerifyPage()
+          : const GuidedVerifyPage(),
     );
   }
 }

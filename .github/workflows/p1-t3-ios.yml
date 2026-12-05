@@ -187,6 +187,62 @@ jobs:
             } >> "$out/build-info.txt"
           done
 
+          echo "=== Archiving Supplemental Release Build 1 (independent Bundle ID, unsigned) ==="
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = io\.github\.scutlzh684\.fideluneP1t3;/PRODUCT_BUNDLE_IDENTIFIER = io.github.scutlzh684.fideluneP1t3Iso;/g' ios/Runner.xcodeproj/project.pbxproj
+          plutil -replace CFBundleDisplayName -string "Fidelune 补测" ios/Runner/Info.plist
+          plutil -replace CFBundleName -string "fidelune_p1t3_iso" ios/Runner/Info.plist
+          plutil -insert FideluneAppMode -string "supplemental" ios/Runner/Info.plist
+
+          flutter build ipa --release --no-codesign --no-pub --build-number 1 --dart-define=FIDELUNE_APP_MODE=supplemental
+          archive=build/ios/archive/Runner.xcarchive
+          app="$archive/Products/Applications/Runner.app"
+          dsym="$archive/dSYMs/Runner.app.dSYM"
+
+          test ! -e "$app/embedded.mobileprovision"
+          test ! -d "$app/_CodeSignature"
+          if codesign --display "$app/Runner" 2>/dev/null; then
+            echo "Unexpected signature on Supplemental Runner"
+            exit 1
+          fi
+          test "$(lipo -archs "$app/Runner")" = arm64
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = io.github.scutlzh684.fideluneP1t3Iso
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "1"
+          test "$(plutil -extract FideluneAppMode raw "$app/Info.plist")" = "supplemental"
+          test "$(plutil -extract UIFileSharingEnabled raw "$app/Info.plist")" = true
+          test "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$app/Info.plist")" = true
+          test "$(plutil -extract UIBackgroundModes.0 raw "$app/Info.plist")" = audio
+
+          sup_uuid="$(dwarfdump --uuid "$app/Runner" | cut -d ' ' -f 2)"
+          test -n "$sup_uuid"
+          test "$(dwarfdump --uuid "$dsym" | cut -d ' ' -f 2)" = "$sup_uuid"
+
+          stage="$RUNNER_TEMP/stage-supplement"
+          rm -rf "$stage"
+          mkdir -p "$stage/Payload"
+          ditto "$app" "$stage/Payload/Runner.app"
+          sup_ipa="Fidelune-P1T3-Supplement-unsigned.ipa"
+          sup_dsym="fidelune-p1t3-supplement-dsyms.zip"
+          ditto -c -k --keepParent "$stage/Payload" "$out/$sup_ipa"
+          ditto -c -k --keepParent "$archive/dSYMs" "$out/$sup_dsym"
+
+          git checkout -- ios/Runner/Info.plist ios/Runner.xcodeproj/project.pbxproj
+
+          {
+            printf '\n--- Supplemental Build 1 (Isolated) ---\n'
+            printf 'bundle_id=%s\n' "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+            printf 'bundle_display_name=%s\n' "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")"
+            printf 'bundle_short_version=%s\n' "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")"
+            printf 'bundle_version=%s\n' "$(plutil -extract CFBundleVersion raw "$app/Info.plist")"
+            printf 'app_mode=%s\n' "$(plutil -extract FideluneAppMode raw "$app/Info.plist")"
+            printf 'minimum_os_version=%s\n' "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")"
+            printf 'archs=%s\n' "$(lipo -archs "$app/Runner")"
+            printf 'file_sharing_enabled=%s\n' "$(plutil -extract UIFileSharingEnabled raw "$app/Info.plist")"
+            printf 'open_in_place=%s\n' "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$app/Info.plist")"
+            printf 'background_modes_0=%s\n' "$(plutil -extract UIBackgroundModes.0 raw "$app/Info.plist")"
+            printf 'runner_uuid=%s\n' "$sup_uuid"
+            (cd "$out" && wc -c "$sup_ipa" && shasum -a 256 "$sup_ipa" "$sup_dsym")
+          } >> "$out/build-info.txt"
+
           cat "$out/build-info.txt"
 
       - name: Upload unsigned IPAs, build metadata, and XCTest log
@@ -196,6 +252,7 @@ jobs:
           path: |
             ${{ runner.temp }}/p1t3/Fidelune-P1T3-Build1-unsigned.ipa
             ${{ runner.temp }}/p1t3/Fidelune-P1T3-Build2-unsigned.ipa
+            ${{ runner.temp }}/p1t3/Fidelune-P1T3-Supplement-unsigned.ipa
             ${{ runner.temp }}/p1t3/build-info.txt
             ${{ runner.temp }}/p1t3/xctest-results.log
             ${{ runner.temp }}/p1t3/fixtures-manifest-sha256.json
@@ -210,6 +267,7 @@ jobs:
           path: |
             ${{ runner.temp }}/p1t3/fidelune-p1t3-build1-dsyms.zip
             ${{ runner.temp }}/p1t3/fidelune-p1t3-build2-dsyms.zip
+            ${{ runner.temp }}/p1t3/fidelune-p1t3-supplement-dsyms.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
