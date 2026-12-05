@@ -1,0 +1,58 @@
+commit=e9d35d633ffef8ec14e8bb5e85ece8720913a0f7
+runner_image=macos15 20260824.0482.1
+ProductName:		macOS
+ProductVersion:		15.7.9
+BuildVersion:		24G830
+x86_64
+Xcode 26.3
+Build version 17C529
+26.2
+Flutter 3.44.0 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 559ffa3f75 (7 months ago) • 2026-05-15 14:13:13 -0700
+Engine • hash fcf463a2242790d1fdcd9d044f533080f5022e18 (revision 4c525dac5e) (6 months ago) • 2026-05-15 19:00:04.000Z
+Tools • Dart 3.12.0 • DevTools 2.57.0
+dd2633a64a69c47d57d6fb26584b103be0ca955334f5c09328d73ef44d94bef9  pubspec.lock
+
+--- Build 1 ---
+bundle_id=io.github.scutlzh684.fideluneP1t3
+bundle_short_version=0.1.0
+bundle_version=1
+minimum_os_version=14.0
+archs=arm64
+file_sharing_enabled=true
+open_in_place=true
+background_modes_0=audio
+runner_uuid=F4B0932E-8EDF-33E8-868A-809F8DA441BF
+ 6824292 Fidelune-P1T3-Build1-unsigned.ipa
+9dba3fe7ecd6639b8509f18771a0c1bb9dcebbab81f7d68610bb9b74d46692dc  Fidelune-P1T3-Build1-unsigned.ipa
+999bd721abfd11495079eaf748bd088666a71d32fff5daf164b9b7ea078efc9e  fidelune-p1t3-build1-dsyms.zip
+
+--- Build 2 ---
+bundle_id=io.github.scutlzh684.fideluneP1t3
+bundle_short_version=0.1.0
+bundle_version=2
+minimum_os_version=14.0
+archs=arm64
+file_sharing_enabled=true
+open_in_place=true
+background_modes_0=audio
+runner_uuid=CB697ADC-85B9-36D2-9DEB-885D98C1CF69
+ 6824291 Fidelune-P1T3-Build2-unsigned.ipa
+da975aec1bebcb395310cb095a36bd3ae54320af29477f6b2895260232a67d5f  Fidelune-P1T3-Build2-unsigned.ipa
+bd65ffc8d1c509d4439911444e4dea57664c6c01b87a712e380caa725f12e5d2  fidelune-p1t3-build2-dsyms.zip
+
+--- Supplemental Build 1 (Isolated) ---
+bundle_id=io.github.scutlzh684.fideluneP1t3Iso
+bundle_display_name=Fidelune 补测
+bundle_short_version=0.1.0
+bundle_version=1
+app_mode=supplemental
+minimum_os_version=14.0
+archs=arm64
+file_sharing_enabled=true
+open_in_place=true
+background_modes_0=audio
+runner_uuid=F4B0932E-8EDF-33E8-868A-809F8DA441BF
+ 6780380 Fidelune-P1T3-Supplement-unsigned.ipa
+bed793cae899df2bedda77cec5aafd399f0e3205f5e574b91817d0854f45a488  Fidelune-P1T3-Supplement-unsigned.ipa
+8926b15f4ccc5f711ce5249a26b9f4451d07fd87296067438bf26b11a974cd0e  fidelune-p1t3-supplement-dsyms.zip
