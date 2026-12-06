@@ -111,12 +111,12 @@
 
 ---
 
-## 5. P1-T3 最终验收条件判断（修订后）
+## 5. P1-T3 验收建议与 G1 签收
 
 结合 [build-1-to-2-device-acceptance](../build-1-to-2-device-acceptance/p1-t3-acceptance-report.md)（`FT-01`～`FT-05`、`FT-08`、`FT-09` 真机 `PASS` 及 `FT-07` 压测/重绑/缺失部分 `PASS`）、本轮补测（`FT-06` 真机 `PASS`、`FT-07` 外部新增子项 `PASS`、`FT-10` 删除恢复 `PASS`）与 [ft10-isolation-clarification.md](ft10-isolation-clarification.md) 对 `FT-10` 双包隔离范围的澄清：
 
-- **总体结论**：**有条件具备 P1-T3 验收与进入 `G1` 评审条件（`Conditional / Scoped PASS`）**。
-- **前提与透明边界**：
+- **G1 已签收**：发起人接受 `FT-10` 的 `PASS (Scoped)` 和下列证据边界。 [G1 技术栈决策](../../../architecture/TECH_STACK_DECISION.md)
+- **签收范围与证据边界**：
   1. 认可 `FT-10` 以「同签名团队 `Build 2` + `Supplement` 双应用独立容器隔离 + 删除重装恢复」作为实际通过范围，同时明确标注「含 `Build 20` 的三应用并存未测试（`NOT TESTED / N/A`）」；
   2. 接受「`Build 2` 未被覆盖/破坏」以测试者事后人工确认为据（无 `Build 2` 二次自动导出快照），且原始 App 导出的 `FAIL` 报告原样保留备查；
-  3. 在 `G1` 评审结论中如实附带上述报告埋点留白（`FT-07` `errors_count` 原始字段缺失、`FT-10` 未打印明文 SHA-256、设备型号未自报）及已登记边界风险（`R-01`、`R-05`、`R-07`）。
+  3. `G1` 签收保留上述报告埋点留白（`FT-07` `errors_count` 原始字段缺失、`FT-10` 未打印明文 SHA-256、设备型号未自报）及已登记边界风险（`R-01`、`R-05`、`R-07`）。

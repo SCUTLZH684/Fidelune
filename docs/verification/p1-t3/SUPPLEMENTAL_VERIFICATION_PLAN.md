@@ -6,7 +6,7 @@
 - **CI 运行**：GitHub Actions [`47495713950`](https://github.com/SCUTLZH684/Fidelune/actions/runs/47495713950)（`macos-15-intel`，全部 16 步 `success`）
 - **原始佐证**：[supplement-build-info.txt](supplement-build-info.txt) · [supplement-xctest-summary.txt](supplement-xctest-summary.txt)
 
-> **真实性声明**：本记录中的「自动化验证通过」仅代表 CI / iOS Simulator 逻辑与构建校验结果；iPhone 17 上的三项真机收尾验证目前均处于 **`[待真机验证]`** 状态，必须由实机执行并导出报告后方可签收。
+> **证据范围**：此文记录补测设计与 CI / iOS Simulator 验证。真机执行范围和签收见[阶段 1 真机报告](../PHASE1_POC_REPORT.md#iphone-17-真机验收2026-12-05)及[补测独立分析](real-device-supplement/acceptance-analysis.md)。
 
 ---
 
@@ -67,5 +67,5 @@
 
 ## 4. 真机执行状态与安全守则
 
-- **真机状态**：`FT-06`（外部拷入锁屏读取）、`FT-07`（外部新增文件检测）、`FT-10`（独立容器隔离 + 删除重装恢复）均为 **`[待真机验证]`**。
+- **真机状态**：FT-06 外部拷入锁屏读取及 FT-07 外部新增文件检测通过。G1 接受 FT-10 `PASS (Scoped)`，覆盖双应用隔离和删除重装恢复，三应用并存为 `NOT TESTED / N/A`。 [补测独立分析](real-device-supplement/acceptance-analysis.md)
 - **安全守则**：在 Sideloadly 安装本包时保持默认独立 Bundle ID，切勿覆盖手机上已有的 `Fidelune P1-T3`（Build 2）或正式播放器 `Build 20`；执行删除步骤时**仅删除「Fidelune 补测」**。

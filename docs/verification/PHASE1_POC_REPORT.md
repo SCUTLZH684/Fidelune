@@ -1,5 +1,7 @@
 # 阶段 1 真机验证报告
 
+**阶段 1 已完成，G1 为 `APPROVED`，阶段 2 可以正式启动。** 正式技术栈、限范围验收结论及遗留验证归属见 [G1 技术栈决策](../architecture/TECH_STACK_DECISION.md)。
+
 ## P1-T1 · 无 Mac 的 iOS 构建、签装与诊断
 
 首次验证于 2026-11-26 在 Windows 和 iPhone 17 上执行。依据 [G0 审查](../specs/V1_SCOPE_MATRIX.md#g0-门禁审查)及[阶段 0 验证用例](../research/IOS_BUILD_SIGN_RESEARCH.md#p1-t1--验证用例与回收证据)。工程、复跑步骤及操作说明见[验证目录](../../spikes/p1-t1/)。
@@ -63,17 +65,17 @@ USB 观察到同一签名团队、同一应用的新描述文件，于 11 月 26
 | --- | --- | --- |
 | Sideloadly 守护进程临期自动刷新 | 尚未验证 | 下一有效期临近时保持本机守护进程和 USB 设备可用。比对描述文件到期时间，并重开应用核对三个测试值。 |
 | 自然到期后的恢复 | 尚未验证 | 在另一个周期让测试包自然到期，观察启动表现。保留原应用，用同一身份重签 B，检查新描述文件、启动和三项数据。 |
-| 跨工具、跨签名身份及群友安装 | 尚未验证 | 已实测通过 GitHub Actions 下载公开未签名制品，并在一台设备完成个人签装。另一账号、设备或工具作为独立验证。 |
+| 跨工具、跨签名身份及群友安装 | 尚未验证 | 已实测通过 GitHub Actions 下载公开未签名制品，并在一台设备完成个人签装。群友分发、TestFlight 等方案与跨身份验证留到发布准备阶段。 |
 
 公开归档使用云构建记录与脱敏实测数据。原始截图、崩溃报告、设备与签名标识、描述文件及已签名 IPA 均未提交。三个已校验未签名 IPA、构建元数据及 A、B 的匹配符号保存在本机 `%LOCALAPPDATA%\Fidelune\P1-T1`。后续签装可使用桌面的 B。已清理本轮构建缓存、重复下载和用于本机诊断的临时敏感副本。
 
-P1-T1 的云构建、免费签装、真机运行、覆盖安装、主动延期和诊断证据已获得，可交给 G1 汇总。
+G1 已接受云构建、免费签装、真机运行、覆盖安装、主动延期和诊断证据。Sideloadly 为当前个人真机验证路径。
 
 ---
 
 ## P1-T2 · 原生音频输出与系统播控
 
-裁剪版 libmpv Build 20 已在 iPhone 17 与 TOPPING DX5 II 上验证核心 PCM 播放路径。原始报告为自动 11/11、人工 7/7。复核确认正常 USB 八档锁频、锁屏播控及热插拔恢复，计时器自动续播和短曲后的末曲起播各有一次正向真机记录。完整 T6 仍待验：预封装 DoP 已拦截，DSD128 的 PCM 渲染有证据，DSD64 仍在保护状态。USB 48 kHz 偶发锁定、负向中断回归、蓝牙与四小时耐久仍待验证。DAC 面板和离线 PCM 样值分别支持采样率匹配和应用层样值结论，端到端数字样值、物理接缝与瞬态缺少独立采集。 [Build 20 真机验收复核及原始取证](P1_T2_LIBMPV_BUILD20_ACCEPTANCE_ANALYSIS.md)
+裁剪版 libmpv Build 20 已在 iPhone 17 与 TOPPING DX5 II 上验证核心 PCM 播放路径。原始报告为自动 11/11、人工 7/7。复核确认正常 USB 八档锁频、锁屏播控及热插拔恢复，计时器自动续播和短曲后的末曲起播各有一次正向真机记录。原型 T6 保留预封装 DoP 拦截和 DSD128 转 PCM 渲染证据，DSD64 实时 PCM 仍被保护拦截，实时安全性未获验证。G1 将 DSD64/128/256 播放统一延后，V1.0 不提供 DSD → PCM、DoP 或原生 DSD，DSD64 白噪声不阻塞阶段 3。测试者报告的讯飞语音输入相关 USB 48 kHz 锁定按外部限制接受，因果机制仍缺少独立验证。播放器无需专项修复，仍须检测输出规格、保护失配并如实展示信号链路。负向中断回归、蓝牙与四小时耐久仍待验证。DAC 面板和离线 PCM 样值分别支持采样率匹配和应用层样值结论，端到端数字样值、物理接缝与瞬态缺少独立采集。 [Build 20 真机验收复核及原始取证](P1_T2_LIBMPV_BUILD20_ACCEPTANCE_ANALYSIS.md)
 
 原版 media_kit/libmpv 已归档。BASS Build 7 有真机问题记录，Build 8 的定向修复通过自动化，真机复测暂缓。 [原版 P1-T2 实测](https://github.com/SCUTLZH684/Fidelune/blob/e9fde17720fb98b35c768eb17fd5871e9fe3f560/docs/verification/PHASE1_POC_REPORT.md) · [BASS Build 8 复测边界](https://github.com/SCUTLZH684/Fidelune/blob/f3b605da84228ac929fd01f12a592b5c89adbb96/docs/verification/P1_T2_BASS_BUILD8_FIX_REPORT.md)
 
@@ -112,6 +114,6 @@ P1-T1 的云构建、免费签装、真机运行、覆盖安装、主动延期�
 
 - **Build 1→2**：原始导出 FT-01～FT-09 均为 PASS，FT-10 当时为 PENDING。覆盖安装后 519/519 文件哈希一致。FT-05 的真机证明范围为小样本 WAV/FLAC。免费侧载仅观察到删除入口（`delete_only`），Offload 未执行。 [原始验收报告](p1-t3/build-1-to-2-device-acceptance/p1-t3-acceptance-report.md)
 - **独立 Bundle ID 补测**：FT-06 通过外部拷入 WAV、真实锁屏超过门槛后 SQLite 查询及跨曲新开文件。FT-07 通过外部新增检测，两个未变文件均跳过，总计 1 次打开与 1 次标签解析。补测版 CI 的 18/18 XCTest 属模拟器层。 [原始补测报告](p1-t3/real-device-supplement/p1-t3-supplement-report.md) · [补测 XCTest](p1-t3/supplement-xctest-summary.txt)
-- **FT-10 复核为 `PASS (Scoped)`**：原始导出 `FT-10-ISOLATION = FAIL` 和 `FT-10 = FAIL` 原样归档。Build 20 已在补测安装前主动卸载，因此三应用共存为 `NOT TESTED / N/A`。实测覆盖 Build 2 + Supplement 双应用隔离及删除重装恢复，恢复音频 3/3 哈希匹配。Build 2 完好性来自测试者书面澄清，未留二次自动取证。 [FT-10 澄清](p1-t3/real-device-supplement/ft10-isolation-clarification.md) · [独立验收分析](p1-t3/real-device-supplement/acceptance-analysis.md)
+- **G1 已接受 FT-10 `PASS (Scoped)`**：原始导出 `FT-10-ISOLATION = FAIL` 和 `FT-10 = FAIL` 原样归档。Build 20 已在补测安装前主动卸载，因此三应用共存为 `NOT TESTED / N/A`。实测覆盖 Build 2 + Supplement 双应用隔离及删除重装恢复，恢复音频 3/3 哈希匹配。Build 2 完好性来自测试者书面澄清，未留二次自动取证。 [FT-10 澄清](p1-t3/real-device-supplement/ft10-isolation-clarification.md) · [独立验收分析](p1-t3/real-device-supplement/acceptance-analysis.md)
 
-P1-T3 的技术证据可有条件提交 G1 评审。Offload、大整轨后台中断、深层目录监听和报告取证留白见独立验收分析；阶段准入和遗留事项见 [G1 技术栈决策](../architecture/TECH_STACK_DECISION.md)。
+P1-T3 已按上述范围完成 G1 交接。Offload 留到支持该入口的分发形态补测。当前真机 CUE 证据限于小样本，正式解析链路的四字节 GB18030 解码、精确 PCM 帧数、大整轨后台中断及深层目录监听仍待阶段 3/4 验证。阶段归属及报告取证留白见 [G1 技术栈决策](../architecture/TECH_STACK_DECISION.md#3-遗留验证与阶段依赖)和[独立验收分析](p1-t3/real-device-supplement/acceptance-analysis.md)。
