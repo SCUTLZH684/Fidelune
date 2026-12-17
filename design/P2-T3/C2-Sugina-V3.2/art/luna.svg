@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+ <linearGradient id="gold" x2=".7" y2="1">
+  <stop stop-color="#855630"/><stop offset=".46" stop-color="#dfbf81"/><stop offset="1" stop-color="#976537"/>
+ </linearGradient>
+ <radialGradient id="wing" cx=".26" cy=".36" r=".75">
+  <stop stop-color="#a9faff"/><stop offset=".38" stop-color="#47bcdb"/><stop offset=".72" stop-color="#276596"/><stop offset="1" stop-color="#16233b"/>
+ </radialGradient>
+ <path id="glint" d="M0-11Q.8-1 7 0 1 .9 0 11-.8 1-7 0-.9-.7 0-11"/>
+</defs>
+<g fill="url(#gold)">
+ <path d="M75 9A48 48 0 1 0 108 74A44 44 0 0 1 75 9"/>
+ <use href="#glint" x="91" y="24"/><use href="#glint" transform="translate(104 37) scale(.53)"/>
+ <use href="#glint" transform="translate(23 86) scale(.66)"/><use href="#glint" transform="translate(50 28) scale(.39)"/>
+</g>
+<g fill="none" stroke="#bb9457" stroke-width=".85">
+ <path d="M16 33A49 49 0 0 1 57 6M110 61A51 51 0 0 1 43 109"/>
+ <ellipse rx="59" ry="15" cx="60" cy="61" transform="rotate(-31 60 61)"/>
+</g>
+<g transform="translate(70,61) rotate(-26)" stroke="#182d4c" stroke-linejoin="round">
+ <path fill="url(#wing)" stroke-width="2" d="M-2 2C-22 0-31-18-33-30C-34-36-10-21-5-14L0-3C6-12 21-24 36-25C33-14 27-2 13 3C25 5 19 15 12 18L10 26L7 19Q1 20-1 6C-3 17-13 19-15 16L-20 21L-18 15C-25 6-15 3-2 2Z"/>
+ <path fill="none" stroke-width=".65" d="M-32-29Q-14-19-1 2L-24-14M34-24Q11-13 0 2L25-9M0 3L12 17M0 2L-16 14M-1-5Q-2-15-7-20M1-5Q5-15 12-17"/>
+ <path stroke-width="2.8" d="M0-6 0 11" stroke-linecap="round"/>
+</g>
+</svg>

@@ -1,0 +1,408 @@
+/* Fidelune · C2   月与蝶
+   装帧与纸色。所有插画都从本目录载入。 */
+:root{
+  --book:Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+  --roman:"Garamond","Baskerville","Times New Roman",serif;
+  --paper:url(art/paper.svg);
+  --luna:url(art/luna.svg);
+  --sprig:url(art/sprig.svg)
+}
+body{background:#ece9df;color:#243750}
+.frontispiece{position:fixed;inset:0;pointer-events:none;isolation:isolate;
+  background:var(--paper),linear-gradient(107deg,#f8f7ee 3%,#e3eceaab 35%,#fff8f148 90%),url(art/sakura.png) right 38%/cover no-repeat,#f7f7ef}
+.frontispiece:before,.frontispiece:after{content:"";position:absolute;inset:0;z-index:-1}
+.frontispiece:before{background:url(art/bluebird.jpg) right -6vw top -6vw/62vw auto no-repeat;
+  mask-image:radial-gradient(ellipse 23vw 16vw at 85% 10vw,black,transparent 99%);mix-blend-mode:multiply}
+.frontispiece:after{background:linear-gradient(0deg,#293d5433,transparent 32%);outline:1px solid #fffb;outline-offset:-16px}
+.imprint{position:absolute;top:49%;left:calc(25% - 98px);transform:translate(-50%,-50%);
+  text-align:center;font:normal clamp(48px,5.6vw,102px)/1 var(--roman);letter-spacing:-.04em;text-shadow:0 2px 21px #fffffb}
+.imprint i{display:block;margin:0 auto .18em;background:var(--luna) center/contain no-repeat;width:1.24em;height:1.24em}
+.imprint span{display:flex;gap:11px;align-items:center;justify-content:center;margin-top:19px;
+  font:550 clamp(12px,1vw,18px)/1.4 var(--book);letter-spacing:.3em}
+.imprint span:before,.imprint span:after{content:"";height:1px;width:1.9em;background:#a58554}
+body:has(#phone.dark) .frontispiece{background:var(--paper),linear-gradient(90deg,#182338ca,transparent 84%),url(art/crescent.webp) 93% center/cover no-repeat,#29354b;color:#fff4d9}
+body:has(#phone.dark) .frontispiece:before{content:none}
+body:has(#phone.dark) .imprint{text-shadow:0 2px 21px #87d4fa54}
+@media(max-width:940px){.imprint{display:none}}
+@media(max-width:540px){.frontispiece{display:none}}
+@media(min-width:541px){
+  #phone{box-shadow:0 0 0 6px #101622,0 0 0 8px #d0b891,0 0 0 10px #3e352d,0 25px 60px #0716295e,0 3px 14px #12192366}
+}
+#phone{
+  --bg:#faf8f1;--text:#182e43;--tone:#245a73;--mut:#586571;--soft:#e9edeb;
+  --glass:#fcfaf3f5;--line:#465b672a;--star:#a14039;--gold:#916531;--thread:#ac885878;
+  --shadow:#152c411b;--tint:#dce7e8;--ink:#163952;--ivory:#fff9e9;--danger:#aa2e32;
+  --snow:#e3eeef;--leaf:#e1e9dd;--petal:#f7ebe7;--cloud:#cddfe9;
+  --mist:linear-gradient(115deg,var(--snow),var(--bg) 58%,var(--petal));
+  --cardstock:linear-gradient(135deg,var(--glass),color-mix(in srgb,var(--soft) 72%,var(--bg)));
+  --rule:linear-gradient(90deg,transparent,var(--thread) 14%,var(--thread) 86%,transparent);
+  --night:linear-gradient(115deg,#10283ef2,#1b4358b8 56%,#172b42ed),url(art/snow.png) center 53%/cover
+}
+#phone.dark{
+  --bg:#111c29;--text:#fbf4df;--tone:#a1d8e9;--mut:#b0bfcb;--soft:#223445;
+  --glass:#18293af5;--line:#c7dce629;--star:#f99384;--gold:#e3bf85;--thread:#dabb7c77;
+  --shadow:#020e1b66;--tint:#29445a;--ink:#add4df;--ivory:#11293e;--danger:#ff9289;
+  --snow:#1b3245;--leaf:#1a3339;--petal:#312535;--cloud:#1d354c
+}
+#phone :is(h1,h2,h3,h4,.brand,.verse,.artist,.categoryName,.card b,.genre,.guide b){
+  font-family:var(--book);font-weight:620;letter-spacing:.025em
+}
+#phone :is(h1,h2,.verse,.artist){line-height:1.27}
+#phone :is(.danger){color:var(--danger)!important}
+#phone svg[stroke-width="1.75"]{stroke-width:1.55}
+#phone .page,#phone #welcome,#phone :is(.full,.closing){background:var(--paper),var(--mist)}
+.page:before,.page:after,#welcome:before,.full:before,.closing:before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1
+}
+.page:before{background:url(art/path.png) center bottom/auto 58% no-repeat;opacity:.13;mix-blend-mode:multiply;
+  mask-image:linear-gradient(transparent 48%,black),linear-gradient(transparent 0%,black 36%);mask-composite:intersect}
+.dark .page:before{mix-blend-mode:screen;opacity:.1}
+#phone .page:is(.infoPage,.managePage,.assignPage,.previewPage,.scanDetailsPage,.duplicatesPage,.movePage,.folderPage):before{opacity:.04}
+#phone .page:is(.albumPage,.playlistPage) .head{color:var(--text)}
+#phone .page:is(.albumPage,.playlistPage) .head button{color:var(--text);text-shadow:0 1px 5px var(--bg)}
+#phone .page:is(.albumPage,.playlistPage) .head:after{background:none}
+.head:not(.root,.search):after{content:"";position:absolute;inset:auto 12% 1px;height:1px;background:var(--rule)}
+.head h3{font-size:18px}
+.head button{color:var(--ink)}
+.head.root h1{font-size:30px;letter-spacing:.11em!important}
+/* 页眉图案在文字、按钮及内容之前淡出，暗色使用独立夜景。 */
+.head.root button{color:var(--ink);filter:drop-shadow(0 0 4px var(--bg))}
+.head.root button svg{width:21px}
+.head.root:after{content:"";position:absolute;bottom:0;height:1px;left:4%;right:4%;
+  background:linear-gradient(90deg,var(--thread),transparent 55%,var(--thread))}
+.page:has(.head.root):after{height:calc(var(--top) + 90px);
+  background:var(--scene) var(--at) no-repeat;mix-blend-mode:multiply;
+  mask-image:linear-gradient(transparent calc(var(--top) - 11px),black calc(var(--top) + 16px),black calc(var(--top) + 40px),transparent calc(var(--top) + 87px)),
+             linear-gradient(90deg,transparent 22%,black 51%,black 72%,transparent 97%);
+  mask-composite:intersect}
+.discoverPage{--scene:url(art/butterflies.webp);--at:left 22cqw top calc(var(--top) - 3cqw)/128% auto}
+.libraryPage{--scene:url(art/sakura.png);--at:right top calc(var(--top) - 16cqw)/85% auto}
+.sourcePage{--scene:url(art/bluebird.jpg);--at:right -4px top calc(var(--top) - 17cqw)/79% auto;--snow:var(--leaf)}
+.settingsPage{--snow:var(--petal)}
+.settingsPage:after{content:none}
+.dark .page:has(.head.root):after{mix-blend-mode:normal;opacity:.87}
+.dark .discoverPage{--scene:url(art/crescent.webp);--at:right top calc(var(--top) - 6cqw)/110% auto}
+.dark .libraryPage{--scene:url(art/night-sakura.webp);--at:right top calc(var(--top) + 32px - 13.5cqw)/87% auto}
+#phone.dark .libraryPage:has(.head.root):after{
+  opacity:.79;mask-image:linear-gradient(transparent calc(var(--top) - 8px),black calc(var(--top) + 16px),black calc(var(--top) + 47px),transparent calc(var(--top) + 74px)),
+    linear-gradient(90deg,transparent 30%,black 48%,black 65%,transparent 78%)}
+.dark .sourcePage{--scene:url(art/dusk.jpg);--at:right top calc(var(--top) - 25cqw)/88% auto}
+#phone:has(:is(.discoverPage,.libraryPage,.settingsPage,.sourcePage)) #status{background:linear-gradient(var(--bg),transparent)}
+@media(max-height:700px){.head.root h1{font-size:25px}}
+
+/* 首次打开 · 扉页 */
+#phone #welcome{isolation:isolate;background:var(--paper),linear-gradient(156deg,var(--cloud),var(--bg) 43%,var(--petal))}
+#welcome:before{background:url(art/sakura.png) 76% top/auto 44% no-repeat;mix-blend-mode:multiply;
+  mask-image:linear-gradient(black,transparent 43%);opacity:.84}
+.dark #welcome:before{background:url(art/crescent.webp) 84% top/auto 39% no-repeat;opacity:.8;mix-blend-mode:normal}
+#phone .mark{background:var(--luna) center/contain no-repeat;border-radius:0}
+.dark .mark,.dark .imprint i{filter:drop-shadow(0 0 5px #fff5) brightness(1.35)}
+#phone .brand{font:normal 34px/1 var(--roman)!important;letter-spacing:-.03em!important;text-shadow:0 1px 10px var(--bg)}
+#phone .fan .art{border-radius:3px;box-shadow:0 4px 12px #14263640;outline:none}
+#phone #welcome h1{letter-spacing:.06em;font-size:clamp(21px,6.6cqw,27px)}
+#welcome h1:after{content:"";display:block;margin:6px auto -14px;height:12px;width:120px;background:var(--sprig) center/contain no-repeat}
+.guide>svg,.icon,.caption,.row[data-a="folder"]>svg{color:var(--tone)}
+#phone .notice{background:linear-gradient(110deg,var(--soft) 60%,transparent),var(--paper),var(--bg);
+  box-shadow:inset 2px 0 var(--gold),0 1px 7px var(--shadow);border-radius:1px 9px 9px 1px}
+.notice b{color:var(--gold)}
+#proceed:disabled{opacity:.68}
+#phone .primary{background:var(--night);border-radius:8px;color:#fff8e9;
+  box-shadow:inset 0 0 0 1px #122638,inset 0 0 0 3px #183347,inset 0 0 0 4px #bfa87a99,0 3px 9px var(--shadow)}
+#proceed:before,#proceed:after{content:"✦";color:#eccb91;font-size:12px;margin:0 12px}
+#phone .hero>.mark{width:87px;height:87px}
+ .settingPage:has(.mark):after,.aboutPage:after,.categoryPage:has([data-a=dimension].row):after{
+  background:url(art/sakura.png) right bottom/auto 54% no-repeat;
+  mix-blend-mode:multiply;opacity:.48;mask-image:linear-gradient(transparent 49%,black 82%)}
+.dark :is(.settingPage:has(.mark),.aboutPage,.categoryPage:has([data-a=dimension].row)):after{background-image:url(art/crescent.webp);mix-blend-mode:normal;opacity:.44}
+/* 悬浮唱片与页签 */
+#phone :is(nav,.mini,.float,.dialog,.menu){border-color:var(--thread);box-shadow:0 4px 16px var(--shadow)}
+#phone :is(nav,.dialog,.menu,.float){background:var(--paper),var(--glass)}
+#phone .dialog{background:var(--paper),var(--cardstock);box-shadow:inset 0 0 0 4px var(--glass),inset 0 0 0 5px var(--line),0 6px 20px var(--shadow)}
+#phone .mini{border-radius:13px;background:var(--night);border:0;color:#fff9ed;box-shadow:0 3px 10px #132c4321}
+.mini .art{border-radius:4px;box-shadow:none}
+.mini b{font-family:var(--book);font-weight:600;letter-spacing:.03em}
+.mini .muted{color:#c9d8de}
+#phone .mini .fav{color:#f2ce8f!important}
+#phone .mini{position:relative}
+.mini:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:url(art/feathers.jpg) center 52%/100% auto;mix-blend-mode:screen;opacity:.46;
+  mask-image:linear-gradient(90deg,transparent 38%,black 65%,transparent 91%)}
+.mini button:last-child{color:#fff1d1}
+#phone #dock nav{border-radius:14px;border-color:var(--line);box-shadow:0 2px 9px var(--shadow)}
+nav button{position:relative;font-size:11px;letter-spacing:.035em}
+#phone nav button.here{color:var(--ink);background:radial-gradient(ellipse,var(--tint) 14%,transparent 70%)}
+nav button.here:after{content:"";position:absolute;top:-3px;width:32px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+nav button.here:before{content:"";position:absolute;top:-4px;width:4px;height:4px;transform:rotate(45deg);background:var(--gold)}
+#phone .float{color:var(--ink)}
+#dock{background:linear-gradient(transparent,var(--bg) 68%)}
+#phone .veil{background:#0d1b2b55}
+#phone .veil.light{background:#0d1b2b38}
+#phone :is(.dialog,.menu){border-radius:13px}
+#phone .menu button:not(.danger,.fav) svg{color:var(--tone)}
+#phone .menu .quick{background:var(--mist);border-bottom:1px solid var(--thread)}
+.dialog h3{color:var(--ink)}
+#phone #toast{border-radius:9px;background:var(--night);border:1px solid #c7ac79;color:#fff8e9}
+#toast button{color:#efcd94}
+
+/* 索引、检索和设置 */
+#phone .group,#phone .field,#phone .minor,#phone .pill,#phone .seg{
+  border-radius:9px;background:var(--cardstock);box-shadow:inset 0 0 0 1px var(--line),0 2px 6px var(--shadow)}
+#phone .group{border-radius:10px;box-shadow:inset 0 0 0 1px var(--line),0 3px 10px #071b2909}
+#phone .group .row:before{background:linear-gradient(90deg,var(--line),var(--line) 68%,transparent)}
+#phone .group .icon{width:31px;height:31px;display:grid;place-items:center;background:var(--tint);border-radius:50%}
+.group .icon svg{width:18px;height:18px}
+.settingsPage .group:nth-child(2) .icon{background:var(--petal);color:var(--gold)}
+#phone .seg{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+#phone .seg button{border-radius:6px}
+#phone .seg .on,#phone .pill.on{background:var(--ink);color:var(--ivory)}
+#phone .field{background:var(--glass);color:var(--tone)}
+.field input{color:var(--text)}
+input::placeholder{color:var(--mut)}
+#phone .field:focus-within{box-shadow:inset 0 0 0 1px var(--tone)}
+#phone .pill{border-radius:99px;color:var(--tone)}
+#phone .caption{color:var(--tone);overflow-wrap:anywhere;font-size:14px}
+#phone .row>.chev{opacity:.73;color:var(--gold)}
+#phone :is(.libraryPage,.categoryPage,.playlistsPage) .row>.grow{font:560 17px/1.36 var(--book);letter-spacing:.03em}
+#phone .row>.grow small{font:13px/1.4 -apple-system,BlinkMacSystemFont,Arial,"Microsoft YaHei",sans-serif}
+#phone .tileIcon{background:var(--mist);border-radius:6px;box-shadow:inset 0 0 0 1px var(--thread)}
+.playlistsPage .row:first-child .tileIcon{background:var(--night)!important;color:#eece91}
+.playlistsPage .row:nth-child(2) .tileIcon{color:var(--gold)}
+#phone .playlistPage .hero h2:before,#phone .playlistPage .hero h2:after{content:"✧";color:var(--gold);font:16px var(--roman);margin:0 9px}
+#phone .head:not(.root) h3{text-shadow:0 0 10px var(--bg)}
+#phone .peopleTiles .art{box-shadow:0 4px 11px var(--shadow);filter:sepia(.18) saturate(.8)}
+#phone .genreTiles .art{border-radius:23%;box-shadow:inset 0 0 0 4px #f9efdd52,0 3px 10px var(--shadow)}
+#phone .source{border-radius:10px;position:relative;isolation:isolate}
+#phone .source:first-child{background:var(--night);box-shadow:0 6px 18px var(--shadow),inset 0 0 0 4px #1d3f4c,inset 0 0 0 5px #dfbc7d77;color:#fff8e7}
+#phone .source:first-child:before{content:"";position:absolute;inset:0;z-index:-1;
+  background:url(art/origami.png) 51% center/auto 179% no-repeat;mask-image:radial-gradient(ellipse 38% 59% at 74% 51%,black 26%,transparent 85%);opacity:.9}
+#phone .source:first-child small{color:#e2e9eb;text-shadow:0 1px 3px #12263a}
+#phone .source:first-child .tileIcon{color:#f4d594;background:#17304a87;border-radius:50%}
+#phone .source:first-child .chev{color:#fff;filter:drop-shadow(0 0 2px #000)}
+.source.off{background:var(--paper);box-shadow:inset 0 0 16px var(--shadow)}
+.page:is(.searchPage,.sourcePage,.settingsPage,.guidePage,.restorePage,.recoveryPage):before{
+  background-image:url(art/feathers.jpg);background-size:auto 42%;background-position:41% 88%;opacity:.34;mask-image:linear-gradient(transparent 52%,black 68%,black 82%,transparent 94%)}
+.page.searchPage:has(input:placeholder-shown):before{background-image:url(art/butterflies.webp);background-size:auto 53%;
+  background-position:left 56%;opacity:.68;mask-image:radial-gradient(ellipse 68% 30% at 49% 51%,black 16%,transparent 98%)}
+.dark .page.searchPage:has(input:placeholder-shown):before{background-image:url(art/crescent.webp);background-position:96% 56%;mix-blend-mode:normal}
+.page.playlistsPage:before{background:url(art/sakura.png) right bottom/auto 60% no-repeat;
+  opacity:.41;mask-image:linear-gradient(transparent 45%,black 81%),linear-gradient(90deg,transparent 18%,black);mask-composite:intersect}
+.dark .page.playlistsPage:before{background-image:url(art/crescent.webp);mix-blend-mode:normal;opacity:.56}
+.page.searchPage:has([data-a=recent]):before{opacity:.15}
+#phone .dialog input{color:var(--text)}
+#phone .menu button.fav svg{color:inherit}
+#phone .row.danger .icon{color:inherit}
+#phone .row.danger .small{color:var(--mut)}
+#phone .empty{position:relative;isolation:isolate}
+.empty:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url(art/feathers.jpg) center/cover;opacity:.14;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse,black,transparent 72%)}
+.dark .empty:before{mix-blend-mode:screen}
+#phone .empty>svg{color:var(--tone)}
+
+/* 封套的题字以唱片自身为排版尺寸，缩略图、转场、封面墙与放大视图共享。 */
+.art{background-size:cover;background-position:center;container-type:inline-size;position:relative;
+  border-radius:5px;isolation:isolate;--print:#fff8e6;--shade:#132331;--foil:#f8dfa4}
+.art:before,.art:after{position:absolute;pointer-events:none;white-space:pre;line-height:1.2;color:var(--print);
+  font-family:var(--book);text-shadow:0 .5cqw 2cqw var(--shade);font-weight:500}
+.art:before{content:var(--title,none);left:8%;top:8%;font-size:10cqw;letter-spacing:.1em}
+.art:after{content:var(--label,none);left:8%;bottom:7%;font:normal 3.3cqw/1.3 Georgia,serif;letter-spacing:.21em;color:var(--foil)}
+.art.c0{background-image:linear-gradient(#23384916,transparent 24%,#16263a33 46%,#102335cf),url(art/snow.png);
+  --title:"MAHLER";--label:"THE  SYMPHONIES";--print:#172838;--shade:#f4ffff;--foil:#263c4a}
+.art.c0:before{font:normal 14cqw/1 var(--roman);letter-spacing:.06em;left:0;right:0;text-align:center;top:10%}
+.art.c0:after{top:26%;left:0;right:0;text-align:center;font-size:3.9cqw;letter-spacing:.47em}
+.art.c1{background-image:linear-gradient(148deg,#f1cd9d45,transparent 49%,#3517247d),url(art/afterglow.jpg);
+  background-position:center,center 60%;background-size:cover;
+  --title:"落日以后";--label:"林 遥";--print:#fff1db;--shade:#371926;--foil:#fff1d9}
+.art.c1:before{writing-mode:vertical-rl;top:10%;left:75%;font-size:11cqw;letter-spacing:.18em;font-weight:500}
+.art.c1:after{bottom:23%;left:76.4%;font:550 3.9cqw/1 var(--book);letter-spacing:0;background:#943e30;padding:3% 2%;writing-mode:vertical-rl;outline:1px solid #fff4d680;outline-offset:-.7cqw}
+.art.c3{background-image:url(art/rooftop.png);--title:"雾 中 湖";--label:"秦 川";--shade:#0008}
+.art.c3:before{top:auto;bottom:13%;left:47%;font-size:11cqw}
+.art.c3:after{left:77%;bottom:7%}
+.art.c6{background-image:linear-gradient(#de70b640,#23162977),url(art/dusk.jpg);--title:"Neon";--label:"佐藤 美咲"}
+.art.c6:before{font:italic 22cqw/1 var(--roman);letter-spacing:0;text-shadow:0 0 3cqw #ff63ac;color:#ffc7d4}
+.art.c7{
+  --title:"La Mer";--label:"DEBUSSY   /   NOCTURNES"}
+.art.c7:before{top:65%;font:italic 15cqw/1 var(--roman);letter-spacing:0}
+.art.c9{background-image:url(art/path.png);--title:"雪线以北";--shade:white;--print:#1f2b35}
+.art.c9:before{left:43%;top:22%;font-size:11cqw;writing-mode:vertical-rl;letter-spacing:.3em}
+.art.c10{--title:"夏日\A 失焦";--print:white}
+.art.c10:before{top:auto;bottom:9%;left:68%;font-weight:700}
+.art.c11{background-image:url(art/dusk.jpg);--title:"夜行京都";--print:#f4cc89}
+.art.c11:before{top:12%;left:10%;letter-spacing:.28em;writing-mode:vertical-rl}
+.art.c12{background-image:url(art/butterflies.webp);background-size:auto 138%;background-position:left top;--title:"Blue";--print:#1d3854;--shade:white}
+.art.c12:before{top:65%;left:15%;font:italic 25cqw/1 var(--roman);letter-spacing:.11em}
+.art.c16{background-image:linear-gradient(45deg,#2c314650,transparent),url(art/sakura.png);--title:"花期";--label:"喻 晴"}
+.art.c16:before{top:51%;font-size:22cqw;letter-spacing:.14em}
+.art.c18{--title:"Swan Lake";--label:"TCHAIKOVSKY"}
+.art.c18:before{top:69%;font:italic 15cqw/1 var(--roman);letter-spacing:0}
+.art.c20{background-image:url(art/veil.png);background-position:left top;background-size:230% auto;--title:"冬の手紙";--print:#36302b;--shade:#fff}
+.art.c20:before{writing-mode:vertical-rl;left:74%;top:27%;letter-spacing:.25em}
+.art.c22{--title:"MOZART";--label:"REQUIEM   •   K. 626"}
+.art.c22:before{top:68%;font:normal 14cqw/1 var(--roman);letter-spacing:.1em}
+.art.c27{background-image:linear-gradient(#22181f17,#21152366),url(art/feathers.jpg);--title:"Chopin";--label:"N O C T U R N E S"}
+.art.c27:before{font:italic 23cqw/1 var(--roman);top:35%;left:14%;letter-spacing:0}
+.art.c27:after{bottom:34%;left:23%}
+.art.c29{--title:"海辺の駅";--print:#3e4a5a;--shade:#fff}
+.art.c29:before{writing-mode:vertical-rl;top:14%;font-size:8cqw;letter-spacing:.26em}
+.art.c30{--title:"背 光";--label:"顾 辰"}
+.art.c30:before{left:auto;right:9%;top:71%;letter-spacing:.22em}
+.art.c30:after{left:auto;right:10%}
+.art.c36{--title:"Orpheus"}
+.art.c36:before{top:71%;font:normal 16cqw/1 var(--roman);left:18%;letter-spacing:.04em}
+.art.c41{background-image:url(art/bluebird.jpg);background-position:75% center;background-size:auto 143%;--title:"Still";--shade:#fff;--print:#133548}
+.art.c41:before{font:italic 20cqw/1 var(--roman);letter-spacing:.02em}
+.art.c42{--title:"六畳の夕暮れ"}
+.art.c42:before{writing-mode:vertical-rl;left:78%;font-size:7cqw;letter-spacing:.15em}
+:is(.genre,.wash,.categoryTiles) .art:before,:is(.genre,.wash,.categoryTiles) .art:after{content:none}
+#phone .card .art{box-shadow:0 3px 8px #15243320}
+#phone .wall .art,#phone .quad .art{border-radius:0;box-shadow:none}
+#phone .card b{font-size:15px;font-weight:550;letter-spacing:.01em}
+.card small{font-size:13px}
+.railSection h2,.between>h2{display:flex;align-items:center;gap:10px}
+#phone .between>h2{font-size:21px;letter-spacing:.055em}
+.railSection h2:after,:is(.libraryPage,.categoryPage,.localPage) .between>h2:after{
+  content:"";width:58px;height:16px;background:var(--sprig) center/contain no-repeat;transform:translateY(1px)}
+.dark .between>h2:after,.dark #welcome h1:after{filter:brightness(1.55)}
+.railSection+.railSection:before{background:var(--rule)}
+
+.railSection:first-child .card b{font-size:17px}
+#phone .genre{border-radius:5px}
+.genre .art{height:100%;aspect-ratio:auto}
+.genre:after{background:linear-gradient(0deg,#0c1f33cf,transparent 85%)}
+.genre{letter-spacing:.12em;text-shadow:0 1px 5px #040e24}
+
+/* 唱片内页 */
+#phone .page>.wash{opacity:.32;height:390px;mask-image:linear-gradient(black,transparent 90%)}
+#phone .page>.wash .art{filter:blur(6px) saturate(.82);transform:scale(1.22)}
+#phone .hero .art:not(.quad .art),#phone .hero>.quad,#phone .playArt .art{
+  border-radius:8px;outline:none;box-shadow:0 10px 24px #0c182f27,0 1px 4px #0c182f14}
+.hero h2{letter-spacing:.01em!important}
+.hero .artist{font-size:16px}
+#phone .badge{color:var(--gold);border-radius:3px;background:var(--glass)}
+#phone .disc{border-radius:2px;background:var(--tint);color:var(--ink);letter-spacing:.1em}
+#phone .actions .minor{color:var(--ink)}
+#phone :is(.selected,.current){border-radius:4px;background:var(--tint);box-shadow:7px 0 var(--tint),-6px 0 var(--tint),-8px 0 var(--gold)}
+#phone .selected{box-shadow:7px 0 var(--tint),-7px 0 var(--tint)}
+#phone .current .name{color:var(--ink)}
+#phone .track .name{letter-spacing:.01em}
+#phone .track .num{font-family:Georgia,serif}
+#phone .eq{color:var(--tone)}
+#zoom{background:var(--paper),#070e18f9}
+#zoom .art{box-shadow:0 6px 25px #0008}
+
+/* 播放页的底色和风景只随显示模式和视图切换。 */
+#phone :is(.full,.closing){
+  --sky:url(art/feathers.jpg);--air:var(--cloud);--dye:var(--tone);
+  background:var(--paper),linear-gradient(166deg,var(--air),var(--bg) 66%,var(--snow))
+}
+#phone.dark :is(.full,.closing){
+  --sky:url(art/crescent.webp);--air:#374763;--bg:#1b2638;--snow:#24384c;--dye:#bbe2ef;--mut:#cedeeb}
+#phone.dark :is(.full,.closing):has(.playArt){
+  --air:#3c4967;--bg:#242e41;--snow:#26394b}
+:is(.full,.closing):before{
+  background:var(--sky) center 58%/cover;bottom:27%;opacity:.68;
+  mask-image:linear-gradient(transparent,black 31%,#000d 65%,transparent 99%)}
+#phone.dark :is(.full,.closing):has(.playArt):before{
+  background-position:86% center;opacity:.92;mask-image:linear-gradient(#0007,black 32%,black 58%,#0009 72%,transparent 98%)}
+/* 歌词、输出与播放队列。浅色用云阶，深色用萤火水岸。 */
+#phone :is(.full,.closing):not(:has(.playArt)):before{
+  background:url(art/feathers.jpg) 42% center/auto 71% no-repeat;inset:0;opacity:.41;
+  filter:blur(.35px);mix-blend-mode:multiply;
+  mask-image:linear-gradient(transparent 15%,black 31%,black 69%,transparent 85%),linear-gradient(90deg,#0006,#000b 44%,black 79%);mask-composite:intersect}
+#phone :is(.full,.closing):has(.queue):before{opacity:.26}
+#phone :is(.full,.closing):has(.empty):before{opacity:.36}
+#phone.dark :is(.full,.closing):not(:has(.playArt)):before{
+  background:linear-gradient(90deg,#1320376b,transparent 90%),url(art/fireflies.webp) right center/cover no-repeat;
+  mix-blend-mode:normal;filter:none;opacity:.82;
+  mask-image:linear-gradient(transparent 0%,black 27%,black 61%,transparent 95%)}
+#phone.dark :is(.full,.closing):has(.queue):before{opacity:.43}
+#phone.dark :is(.full,.closing):has(.lyrics):before{opacity:.6}
+#phone #stage>.empty:before{content:none}
+#phone .full:has(.lyrics) .verse{opacity:.8}
+#phone .full:has(.lyrics) .verse:is(.live,.plain){opacity:1}
+:is(.full,.closing) .head:after{display:none}
+:is(.full,.closing) .handle{background:var(--dye);opacity:.52}
+:is(.full,.closing):has(.playArt) .head:before{
+  content:"Fidelune";position:absolute;inset:12px 25% auto;text-align:center;color:var(--dye);font:italic 21px var(--roman);letter-spacing:.04em;text-shadow:0 0 5px var(--bg)}
+#phone .playArt .art{box-shadow:0 14px 32px #121a2e38,0 2px 6px #1518391a}
+#phone .songInfo h2{font-size:clamp(19px,5.8cqw,24px);letter-spacing:.02em;line-height:1.25;text-shadow:0 1px 5px var(--bg)}
+#phone .songInfo .muted{font:500 16px/1.35 var(--book);color:var(--dye)}
+#controls{position:relative}
+#seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--dye) var(--pct),var(--line) var(--pct))}
+#seek::-webkit-slider-thumb{width:12px;height:12px;border-radius:3px;transform:rotate(45deg);
+  background:var(--dye);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--thread);margin-top:-4px}
+#seek:active::-webkit-slider-thumb{transform:rotate(45deg) scale(1.3)}
+#seek::-moz-range-progress{background:var(--dye)}
+#seek::-moz-range-thumb{background:var(--dye)}
+.time{font:13px/1.3 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#mainToggle{display:grid;place-items:center;position:relative}
+#mainToggle button{position:absolute;width:clamp(52px,8cqh,70px);height:clamp(52px,8cqh,70px);border-radius:50%;background:var(--ink);
+  color:var(--ivory);box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--thread),0 5px 17px var(--shadow)}
+#mainToggle:before{content:"";width:55px;height:55px}
+#mainToggle svg{width:32px}
+.transport>button{color:var(--ink)}
+.transport>button svg{width:28px}
+.aux{position:relative;color:var(--tone)}
+.aux:before{content:"";position:absolute;inset:0 8% auto;height:1px;background:var(--rule)}
+.aux .active{color:var(--dye);background:radial-gradient(ellipse,var(--tint),transparent 70%);position:relative}
+.aux .active:after{content:"";position:absolute;bottom:-1px;background:var(--gold);width:5px;height:5px;transform:rotate(45deg)}
+#phone .verse{opacity:.64;font-size:clamp(21px,6.2cqw,26px);line-height:1.56;letter-spacing:.035em;font-weight:500;overflow-wrap:anywhere}
+#phone .verse.live,#phone .verse.plain{opacity:1}
+#phone .verse.plain{font-size:21px}
+#phone .verse.live{color:var(--dye);font-weight:700;text-shadow:0 0 10px var(--bg)}
+#phone .verse.live:before{content:"";display:inline-block;width:8px;height:8px;background:var(--gold);transform:rotate(45deg);margin:0 11px 4px 2px}
+#stage>.empty :is(small,p){color:var(--text)}
+@media(max-height:700px){
+  #phone .songInfo h2{font-size:18px}.time{font-size:12px}#phone .songInfo .muted{font-size:14px}
+  #mainToggle button{width:49px;height:49px;min-height:49px;min-width:49px}#mainToggle svg{width:26px}
+  .aux:before{display:none}
+}
+
+/* 四行四列的无人物封套图集，略收四边以隔开相邻图案。 */
+.art:is(.c2,.c5,.c7,.c10,.c17,.c18,.c19,.c22,.c29,.c30,.c34,.c36,.c39,.c42,.c44,.c45){background-image:url(art/sleeves.webp);background-size:414% 414%}
+.art.c2{background-position:0.56% 0.56%}
+.art.c5{background-position:33.52% 0.56%}
+.art.c7{background-position:66.48% 0.56%}
+.art.c10{background-position:99.44% 0.56%}
+.art.c17{background-position:0.56% 33.52%}
+.art.c18{background-position:33.52% 33.52%}
+.art.c19{background-position:66.48% 33.52%}
+.art.c22{background-position:99.44% 33.52%}
+.art.c29{background-position:0.56% 66.48%}
+.art.c30{background-position:33.52% 66.48%}
+.art.c34{background-position:66.48% 66.48%}
+.art.c36{background-position:99.44% 66.48%}
+.art.c39{background-position:0.56% 99.44%}
+.art.c42{background-position:33.52% 99.44%}
+.art.c44{background-position:66.48% 99.44%}
+.art.c45{background-position:99.44% 99.44%}
+
+.art.c2{--title:"NIGHT\A TRAIN";--print:#faf4d8}
+.art.c2:before{font:italic bold 15cqw/.94 var(--roman);top:67%;letter-spacing:-.04em}
+.art.c5{--title:"opus"}
+.art.c5:before{font:italic 18cqw/1 var(--roman);top:68%;left:48%}
+.art.c17{--title:"After Hours"}
+.art.c17:before{font:italic 16cqw/1 var(--roman);letter-spacing:0}
+.art.c19{--title:"I R I S"}
+.art.c34{--title:"春宵"}
+.art.c34:before{writing-mode:vertical-rl;font-size:15cqw}
+.art.c39{--title:"VIVALDI"}
+.art.c44{--title:"IN MOTION"}
+.art.c44:before{top:76%;font:italic 14cqw/1 var(--roman);letter-spacing:0}
+.art.c45{--title:"Blue Sunday"}
+.art.c45:before{font:italic 15cqw/1 var(--roman);letter-spacing:0}
+.art.c47{background-image:url(art/crescent.webp);background-position:88% center;--title:"MAHLER";--label:"DAS LIED VON DER ERDE"}
+.art.c47:before{top:64%;font:14cqw/1 var(--roman);letter-spacing:.03em}
+.art.c29{--print:#fff;--shade:#142231}
+.art.c10:before{left:60%;font-size:12cqw}
+#phone .albumPage .actions .primary{background:var(--ink);color:var(--ivory)}
+#phone .modeBar button[aria-pressed=true]{color:var(--ink)}
+#phone .modeBar button[aria-pressed=true]:before{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+
+#phone.dark :is(.full,.closing):has(.playArt) .playArt .art{box-shadow:0 12px 28px #0c15264d,0 1px 5px #1017251c}
+#phone .libraryPage:has(.head.root):after{width:96%}
+#phone .libraryPage .head.root button{filter:drop-shadow(0 0 3px var(--bg)) drop-shadow(0 0 1px var(--bg))}
+#phone .queue .current{box-shadow:none;border-radius:8px}
+
+@container (max-height:680px){
+  .page:is(.sourcePage,.settingsPage):before{opacity:.16}
+}

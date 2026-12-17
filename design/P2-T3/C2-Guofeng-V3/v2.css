@@ -1,0 +1,265 @@
+/* Fidelune · 国风 / V3
+   保持中性原型的页面几何和触控区域。纸、光与封面色分层绘制。 */
+:root{
+  --song:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+  --book:"Baskerville","Garamond","Times New Roman",var(--song);
+  --fiber:url("art/paper.svg");
+  --swallow:url("art/swallow.webp");
+  --pear:url("art/pear.webp")
+}
+body{background:#eeede7;color:#343a36}
+.frontispiece{position:fixed;inset:0;pointer-events:none;isolation:isolate;overflow:hidden;
+  background:linear-gradient(124deg,#e4e6e2,#f8f5ec 43%,#d9dad1)}
+.frontispiece:before{content:"";position:absolute;inset:0;
+  background:url(art/lake.webp) right center/cover no-repeat;
+  filter:saturate(.83) brightness(1.05)}
+.frontispiece:after{content:"";position:absolute;inset:0;
+  background:linear-gradient(95deg,#e7ebea85,transparent 57%),linear-gradient(0deg,#b6bcbb44,transparent 43%)}
+.imprint{position:absolute;left:calc(25% - 100px);top:44%;transform:translate(-50%,-50%);z-index:1;
+  font:normal clamp(48px,5.3vw,104px)/1 var(--book);letter-spacing:-.04em}
+body:has(#phone.dark) .frontispiece{background:linear-gradient(142deg,#363533,#55534e 50%,#202624);color:#dfdcd3}
+body:has(#phone.dark) .frontispiece:before{filter:saturate(.66) brightness(.55) contrast(1.17);opacity:.8}
+body:has(#phone.dark) .frontispiece:after{background:linear-gradient(105deg,#171c1bf0,#1b1c1b89 49%,#37242331)}
+@media(max-width:970px){.imprint{display:none}}
+@media(max-width:540px){.frontispiece{display:none}}
+@media(min-width:541px){
+  #phone{box-shadow:0 0 0 6px #151614,0 0 0 8px #9a9992,0 0 0 9px #4a4a45,0 24px 62px #19181342,0 6px 16px #241c1924}
+}
+#phone{
+  --bg:#f9f8f4;--text:#242825;--mut:#646965;--tone:#3d6059;--soft:#eaece7;
+  --glass:#f9f9f4e8;--line:#293a3020;--star:#996624;--shadow:#1e231b13;--red:#ad3836;
+  --air:#e7ede9;--sand:#f3eee7;--hint:#d6ded8;--shallow:#ffffff75;
+  --bloom:#84837e;--body:#525650;--shade:#2b2b29;
+  --lift:0 3px 12px #15191415,0 1px 3px #1a201516;
+  --dockLight:#faf9f6;
+  --speckle:.49;
+  background:var(--bg);font-variant-numeric:tabular-nums
+}
+#phone.dark{
+  --bg:#1d1e1d;--text:#f5f3ed;--mut:#b7b8b3;--tone:#b0d0c4;--soft:#343735;
+  --glass:#292b29f2;--line:#f0eee422;--star:#e1b66e;--shadow:#0b0b0b55;--red:#ff9992;
+  --air:#29312e;--sand:#302c2a;--hint:#3e4c47;--shallow:#ffffff0a;
+  --lift:0 3px 13px #0c0d0b45,0 1px 3px #0c0c0b1c;
+  --dockLight:#222321;--speckle:.36
+}
+#phone .danger{color:var(--red)!important}
+#phone svg[stroke-width="1.75"]{stroke-width:1.55}
+#phone :is(h1,h2,h3,.brand,.artist,.categoryName,.genre,.verse){
+  font-family:var(--book);font-weight:590;letter-spacing:.015em}
+#phone .head.root h1{font:600 30px/1.2 var(--song);letter-spacing:.055em}
+#phone .head h3{font:560 18px/1.3 var(--song);letter-spacing:.025em}
+.head:not(.root,.search,.full .head,.closing .head):after{
+  content:"";position:absolute;inset:auto 5% 0;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+#phone .between>h2{font:570 20px/1.3 var(--song);letter-spacing:.025em}
+#phone .page,#phone #welcome{isolation:isolate;
+  background:linear-gradient(155deg,var(--haze,var(--air)),var(--bg) 38%,var(--floor,var(--bg)))}
+.page:before,#welcome:before,.full:before,.closing:before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--fiber);opacity:var(--speckle)}
+.page:after,#welcome:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+#phone .page:is(.settingsPage,.settingPage,.infoPage,.duplicatesPage,.managePage,.recoveryPage,.scanDetailsPage,.folderPage,.assignPage,.movePage){
+  background:linear-gradient(128deg,var(--sand),var(--bg) 30%)}
+.page:is(.playlistsPage,.categoryPage,.searchPage,.localPage){--haze:var(--sand)}
+#phone .libraryPage{background:linear-gradient(160deg,var(--air),var(--bg) 50%)}
+.libraryPage:after{height:calc(var(--top) + 168px);
+  background:var(--pear) right -7px top calc(var(--top) - 2px)/105% auto no-repeat;
+  mix-blend-mode:multiply;mask-image:linear-gradient(transparent var(--top),black calc(var(--top) + 36px),black calc(var(--top) + 22cqw),transparent calc(var(--top) + 39cqw));
+  opacity:.87}
+#phone .discoverPage{background:linear-gradient(163deg,var(--sand) 2%,var(--bg) 39%,var(--air) 150%)}
+.discoverPage:after{content:none}
+.dark .libraryPage:after{
+  background:url(art/camellia.webp) right top var(--top)/100% auto no-repeat;
+  opacity:.83;mix-blend-mode:normal;
+  mask-image:linear-gradient(transparent var(--top),black calc(var(--top) + 12cqw),black calc(var(--top) + 25cqw),transparent calc(var(--top) + 39cqw)),linear-gradient(90deg,transparent 26%,black 59%);
+  mask-composite:intersect}
+#phone .sourcePage{background:linear-gradient(167deg,var(--air),var(--bg) 46%,var(--sand))}
+.sourcePage:after{
+  background:var(--swallow) right bottom/auto max(110%,245cqw) no-repeat;opacity:.69;
+  mix-blend-mode:multiply;mask-image:linear-gradient(transparent 63%,black 85%)}
+.dark .sourcePage:after{
+  bottom:calc(var(--dock) - 42px);height:52cqw;top:auto;
+  background:url(art/reeds.webp) center/cover no-repeat;mix-blend-mode:normal;opacity:.92;
+  mask-image:linear-gradient(transparent,black 40%,black 79%,transparent)}
+@container (max-height:700px){
+  .dark .sourcePage:after{
+    mask-image:linear-gradient(transparent,black 40%,black 79%,transparent),linear-gradient(90deg,#0002 40%,black 75%);
+    mask-composite:intersect}
+}
+#phone .page.searchPage:has(input:placeholder-shown):not(:has([data-a=recent])):after{
+  background:var(--pear) 100% 70%/148% auto no-repeat;opacity:.45;mix-blend-mode:multiply;
+  mask-image:linear-gradient(transparent 40%,black 65%,transparent 78%)}
+#phone.dark .page.searchPage:has(input:placeholder-shown):after{filter:grayscale(.6);mix-blend-mode:normal;opacity:.19}
+#phone .head.root button{color:var(--text)}
+#phone .libraryPage .row>.chev{color:var(--text);opacity:.86;filter:drop-shadow(0 1px 3px var(--bg))}
+.head.root svg{filter:drop-shadow(0 0 4px var(--bg))}
+@media(max-height:700px){#phone .head.root h1{font-size:26px}}
+
+/* 封套。只有两幅原创封套需要标题，其他封面保持原始唱片图。 */
+.art{background-position:center;background-size:cover;border-radius:6px}
+.art:is(.c0,.c1){position:relative;container-type:inline-size}
+.art:is(.c0,.c1):before,.art:is(.c0,.c1):after{
+  position:absolute;pointer-events:none;white-space:nowrap;font-family:var(--book);font-weight:400;line-height:1.15}
+.art.c0:before{content:"MAHLER";left:7%;top:10%;color:#343733;letter-spacing:.045em;font-size:11cqw}
+.art.c0:after{content:"THE SYMPHONIES";left:8%;top:24%;color:#45443e;letter-spacing:.195em;font-size:3.6cqw}
+.art.c1:before{content:"落日以后";left:11%;top:14%;font-size:9cqw;letter-spacing:.22em;color:#fff1df}
+.art.c1:after{content:"林 遥";left:11.7%;top:28%;font-family:var(--song);font-size:3.7cqw;letter-spacing:.15em;color:#fbe6d2}
+.genre .art:is(.c0,.c1){position:absolute}
+.genre .art:before,.genre .art:after{display:none}
+#phone .card .art{box-shadow:var(--lift)}
+#phone .wall .art,#phone .quad .art{border-radius:0;box-shadow:none}
+#phone .card b{font-weight:560;font-size:15px;letter-spacing:0}
+#phone .card small{font-size:13px}
+#phone .railSection:first-child .card b{font-size:16px}
+.railSection+.railSection:before{background:linear-gradient(to right,var(--line),transparent)}
+.genre .art{height:100%;aspect-ratio:auto}
+#phone .genre{border-radius:6px;letter-spacing:.04em}
+#phone .genre:after{background:linear-gradient(transparent 18%,#111613b3)}
+#phone .categoryName{font-weight:540}
+.peopleTiles .art{box-shadow:var(--lift)}
+.genreTiles .art{box-shadow:var(--lift)}
+#phone .hero .art:not(.quad .art),#phone .hero>.quad,#phone .playArt .art{
+  border-radius:7px;box-shadow:0 12px 24px #16161220,0 1px 4px #17141015}
+#phone .hero h2{font:600 21px/1.28 var(--book)}
+#phone .hero .artist{font-size:17px}
+#phone .badge{border-radius:3px;color:var(--tone);letter-spacing:.025em}
+#phone .page>.wash{height:58%;opacity:1;
+  background:radial-gradient(ellipse at 67% 0%,color-mix(in srgb,var(--bloom) 29%,transparent),transparent 72%),
+    linear-gradient(155deg,color-mix(in srgb,var(--body) 17%,transparent),transparent 80%);
+  mask-image:linear-gradient(black,transparent)}
+#phone .wash .art{display:none}
+#phone .page:is(.albumPage,.playlistPage) .head:after{display:none}
+#phone .page:is(.albumPage,.playlistPage) .head button{color:var(--text)}
+#phone .disc{color:var(--mut);background:none;border:0;border-radius:0;padding:5px 0;letter-spacing:.12em}
+#phone .track .name{font-weight:500}
+#phone .playlistsPage:after{background:linear-gradient(135deg,transparent 32%,var(--air) 100%);opacity:.53}
+#phone .settingsPage:after{background:linear-gradient(127deg,transparent 42%,var(--air) 80%,var(--bg));opacity:.65}
+#phone .track :is(.num,.sub){font-variant-numeric:tabular-nums}
+#phone :is(.track.current,.track.selected){background:var(--soft);border-radius:5px;box-shadow:-8px 0 var(--soft),8px 0 var(--soft)}
+#phone .track.current .name{color:var(--tone);font-weight:640}
+#phone .track.selected{background:var(--hint);box-shadow:-8px 0 var(--hint),8px 0 var(--hint)}
+#phone .eq i{width:2px}
+#zoom{background:#121311}
+
+/* 下栏共用同一层半透明纸面，只在曲目上留一点唱片色。 */
+#phone #dock{background:linear-gradient(transparent,var(--dockLight) 18%,var(--dockLight) 70%,var(--bg))}
+#phone #dock:before{inset:-12px 0 0;backdrop-filter:blur(6px);mask-image:linear-gradient(transparent,black 10%,transparent 36%)}
+#phone nav,#phone .mini{border:0;box-shadow:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#phone .mini{position:relative;isolation:isolate;border-radius:13px;background:var(--dockLight);
+  box-shadow:0 2px 12px var(--shadow);padding-inline:9px}
+.mini:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--bloom) 22%,transparent),color-mix(in srgb,var(--bloom) 7%,transparent))}
+#phone .mini .art{border-radius:5px;box-shadow:none}
+.mini b{font-weight:580}
+.mini .muted{margin-top:1px}
+#phone nav button{color:var(--mut);font-weight:500;font-size:11px;letter-spacing:.02em}
+#phone nav button.here{color:var(--text);background:transparent;position:relative;font-weight:640}
+#phone nav button.here svg{color:var(--tone);stroke-width:2}
+#phone nav button.here:before{content:"";position:absolute;height:2px;top:-3px;width:16px;background:var(--star);border-radius:2px}
+#phone .float{color:var(--tone);border:0;box-shadow:var(--lift)}
+
+/* 设置与文件管理使用分隔线，状态只在局部着色。 */
+#phone .group{background:none;padding-inline:0;border-radius:0}
+#phone .row+.row:before,#phone .track+.track:before{background:var(--line)}
+#phone .group .row>.icon{color:var(--tone)}
+#phone .group .row.danger>.icon{color:inherit}
+#phone .row>.chev{opacity:.58}
+#phone :is(.libraryPage,.playlistsPage,.categoryPage) .row>.grow{font:540 17px/1.37 var(--song)}
+#phone .row>.grow small{font:13px/1.45 -apple-system,BlinkMacSystemFont,Arial,"Microsoft YaHei",sans-serif}
+#phone .caption{font:570 14px/1.4 var(--song);letter-spacing:.045em;color:var(--tone);margin-left:0;overflow-wrap:anywhere}
+#phone .note{margin-left:0}
+#phone .settingsPage .group+.group{margin-top:22px}
+
+#phone .source{background:transparent;border:0;border-radius:0;padding-inline:4px;margin-bottom:0;margin-top:0}
+#phone .source+.source{border-top:1px solid var(--line)}
+#phone .source.off{color:var(--mut)}
+#phone .source h2{font:580 21px/1.3 var(--song)}
+#phone .source:not(.off) h2{font-size:24px}
+#phone .source .tileIcon{background:transparent;box-shadow:none}
+#phone .source:not(.off) .tileIcon{background:var(--hint);color:var(--tone);border-radius:50%}
+#phone .source.off .tileIcon{color:var(--mut);opacity:.68}
+#phone .tileIcon{border-radius:7px;box-shadow:none;color:var(--tone)}
+#phone .playlistsPage .row:first-child .tileIcon{color:var(--star);background:var(--sand)}
+#phone .playlistsPage .row:nth-child(2) .tileIcon{background:var(--air)}
+#phone .primary{border-radius:12px;background:var(--text);color:var(--bg);font-weight:560}
+#phone .minor{border-radius:12px;background:var(--soft);color:var(--tone)}
+
+#phone .albumPage .actions .primary{color:var(--bg);background:color-mix(in srgb,var(--text) 72%,var(--body))}
+#phone.dark .albumPage .actions .primary{background:color-mix(in srgb,var(--text) 87%,var(--bloom))}
+#phone .actions button:active{transform:scale(.95)}
+#phone .field,#phone .dialog input{background:var(--soft);border:0;border-radius:11px}
+#phone .field:focus-within{box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 40%,transparent)}
+input::placeholder{color:var(--mut)}
+#phone .pill{color:var(--tone);background:var(--soft)}
+#phone .pill.on{color:var(--bg);background:var(--tone)}
+#phone .seg{border-radius:11px;background:var(--soft)}
+#phone .seg button{border-radius:8px;font-weight:500}
+#phone .seg .on{font-weight:600;box-shadow:0 1px 5px var(--shadow)}
+#phone .empty>svg{color:var(--tone);stroke-width:1.2}
+#phone .menu,#phone .dialog{border:0;border-radius:16px;box-shadow:0 8px 32px #14171329}
+#phone .menu .quick{border-bottom:1px solid var(--line);background:var(--shallow)}
+#phone .veil{background:#1015114a}
+#phone .veil.light{background:#1015112b}
+#phone #toast{border-radius:12px;box-shadow:var(--lift)}
+#phone #toast button{color:inherit}
+
+/* 首次启动与关于 */
+#phone #welcome{background:linear-gradient(153deg,var(--air),var(--bg) 45%,var(--sand))}
+#welcome:after{background:var(--pear) 66% top/auto 38% no-repeat;mix-blend-mode:multiply;opacity:.56;
+  mask-image:linear-gradient(black,transparent 43%)}
+.dark #welcome:after{mix-blend-mode:normal;filter:grayscale(.52) contrast(1.16);opacity:.26}
+#phone .brand{font:normal 34px/1.12 var(--book);letter-spacing:-.03em;gap:0;text-shadow:0 0 12px var(--bg)}
+#phone .mark{color:var(--tone);background:none;border-radius:0}
+#phone .hero .mark{background:var(--air);width:68px;height:68px;border-radius:50%}
+#phone .hero:has(.mark) h2{font:normal 33px/1.1 var(--book);letter-spacing:-.025em}
+#phone .fan .art{border:0;border-radius:5px;box-shadow:0 8px 20px #15141126,0 1px 2px #1415121f}
+#phone #welcome h1{font:580 clamp(21px,6.4cqw,27px)/1.32 var(--song);letter-spacing:.045em}
+#phone .guide h3{font:570 17px/1.4 var(--song)}
+#phone .guide>svg{color:var(--tone)}
+#phone .notice{background:none;border-top:1px solid var(--line);padding:14px 0;border-radius:0}
+.notice b{font-weight:570}
+#phone #proceed{border-radius:99px}
+#proceed:disabled{opacity:.52}
+
+/* 同一首歌的封面、歌词、设备与播放范围共享光色。
+   纯色叠加，不渲染放大的封面层。 */
+#phone :is(.full,.closing){
+  --text:#fffdf9;--mut:#fffdf9ce;--bg:#242421;--line:#fffaf532;--tone:#fffaf5;
+  --star:#f3d098;--soft:#fffbf21a;--hint:#fffbf226;
+  color:var(--text);
+  background:radial-gradient(ellipse 106% 66% at 80% 15%,color-mix(in srgb,var(--bloom) 67%,transparent),transparent 95%),
+    radial-gradient(ellipse 85% 59% at 4% 51%,color-mix(in srgb,var(--bloom) 36%,transparent),transparent),
+    linear-gradient(171deg,var(--body) 4%,var(--body) 47%,var(--shade) 99%);
+  color-scheme:dark
+}
+#phone :is(.full,.closing):before{opacity:.31}
+#phone.dark :is(.full,.closing):before{opacity:.55;background:linear-gradient(#15121025,#1512106b),var(--fiber)}
+#phone:is(:has(.full),:has(#zoom)) :is(#status,#home){color:#fffdf9}
+#phone .full .head,#phone .closing .head{color:var(--text)}
+#phone .handle{background:#fff;opacity:.32;width:38px;height:4px;left:calc(50% - 19px)}
+#phone :is(.full,.closing) .wash{display:none}
+#phone .playArt .art{border-radius:9px;box-shadow:0 15px 35px #120e0c2e,0 2px 5px #090c0826}
+#phone .songInfo h2{font:590 clamp(19px,5.5cqw,24px)/1.25 var(--song);letter-spacing:.022em;max-height:3.8em}
+#phone .songInfo .muted{margin-block:4px;font-size:16px;color:#fffdf9e3}
+#phone .songInfo .sub{font-size:12px;font-weight:450;letter-spacing:.02em;color:var(--mut)}
+#phone .songInfo .badge{color:var(--mut)}
+#phone :is(.full,.closing) .minor{color:var(--text)}
+
+#phone :is(.full,.closing) .track.current{box-shadow:none}
+#phone .aux button{color:var(--mut)}
+#phone .aux .active{background:#ffffff1a;color:var(--text);border-radius:10px}
+#seek::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,#fffcf5 var(--pct),#ffffff36 var(--pct))}
+#seek::-webkit-slider-thumb{background:white;height:9px;width:9px;margin-top:-2.5px}
+#seek::-moz-range-track{height:4px;background:#ffffff36}
+#seek::-moz-range-progress{height:4px;background:#fffcf5}
+#seek::-moz-range-thumb{background:white;border:0;width:9px;height:9px}
+#phone .time{color:#fffdf9d9;font:12px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.transport>button svg{width:28px}
+#mainToggle svg{width:41px}
+#phone .verse{font-family:var(--song);font-weight:510;font-size:clamp(21px,6.15cqw,26px);letter-spacing:.035em;line-height:1.47;overflow-wrap:anywhere;opacity:.63}
+#phone .verse.plain{font-size:21px;opacity:.98}
+#phone .verse.live{opacity:1;font-weight:660}
+
+@media(max-height:700px){
+  #phone .songInfo h2{font-size:18px}
+  #phone .songInfo .muted{font-size:14px}
+  #phone .hero h2{font-size:19px}
+}
