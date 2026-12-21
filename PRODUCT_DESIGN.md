@@ -148,7 +148,7 @@
 | 性能 | 优先启动速度、响应和日常使用体验。正常优化耗电与流量，避免为节省资源牺牲核心体验。 |
 | 用户与成本 | 个人自用、小范围 QQ 群用户及开源项目。可假定用户具备基本文件传输能力。利用现有 AI 开发额度，不安排付费宣传或独立网站投入。 |
 
-**G1 已批准。** iOS 首版采用 Flutter + Dart、Swift 原生模块与 Pigeon 桥接，以及自编译 LGPL 裁剪版 libmpv、LGPL FFmpeg 和 C 渲染保护门。SQLite + Drift 已选定，数据模型和模块边界在 G2 冻结。解析库提供只读输入，Fidelune 负责文件、内容、专辑和曲目身份。 [G1 技术栈决策](docs/architecture/TECH_STACK_DECISION.md)
+**G1 已批准。** iOS 首版采用 Flutter + Dart、Swift 原生模块与 Pigeon 桥接，以及自编译 LGPL 裁剪版 libmpv、LGPL FFmpeg 和 C 渲染保护门。SQLite + Drift 已选定，数据模型和模块边界已在 G2 冻结。解析库提供只读输入，Fidelune 负责文件、内容、专辑和曲目身份。 [G1 技术栈决策](docs/architecture/TECH_STACK_DECISION.md)
 
 Sideloadly 是当前个人真机验证路径。群友分发、TestFlight 等方案在发布准备阶段评估，跨设备同步与凭证管理留待相应功能阶段。
 
@@ -158,7 +158,7 @@ Sideloadly 是当前个人真机验证路径。群友分发、TestFlight 等方�
 | --- | --- |
 | 完整产品愿景 | 在个人本地音乐能力之上，支持个人远程文件和合规第三方内容，提供所讨论的跨设备体验与音频输出能力，并在 iOS 完成后考虑 Android 和 Windows。 |
 | 已确定的首版 | iOS 个人本地音乐从获取、组织到高保真播放的完整闭环，包含曲库组织纠错、组织成果备份等。发现页允许轻量本地推荐与聆听统计。第三方服务、个人云盘、局域网读取、跨设备传输和 Wi-Fi 音频输出延后。具体边界见[范围清单](docs/specs/V1_SCOPE_MATRIX.md)。 |
-| 首版规则与门禁 | G1 已确认首版能力边界。[产品规则](docs/specs/V1_PRODUCT_RULES.md)与[交互规范](docs/specs/UX_INTERACTION_SPEC.md)已分别归档。视觉已定稿，[数据契约](docs/architecture/DATA_AND_MODULE_DESIGN.md)已归档，首版规格待 G2 冻结。 |
+| 首版规则与门禁 | G1 已确认首版能力边界。[产品规则](docs/specs/V1_PRODUCT_RULES.md)与[交互规范](docs/specs/UX_INTERACTION_SPEC.md)已分别归档。视觉已定稿，[数据契约](docs/architecture/DATA_AND_MODULE_DESIGN.md)已归档，负责人已批准 G2，首版规格正式冻结。 |
 | 待技术验证 | 正式版本的原生库集成、真实标签与编码语料、精确 PCM 帧数、完整音频链路、签名与数据生命周期回归。第三方验证归首版后。 |
 | 质量与顺序 | [质量标准](docs/standards/QUALITY_BENCHMARKS.md)记录已采纳指标与 4 小时连续播放验收，[项目计划](PROJECT_PLAN.md)规定阶段与门禁。长期维护方式未定。 |
 
