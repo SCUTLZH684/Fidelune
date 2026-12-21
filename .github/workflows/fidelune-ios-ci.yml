@@ -1,0 +1,192 @@
+name: Fidelune iOS CI & Beta IPA
+
+on:
+  push:
+    branches: [P3-P4, main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/fidelune-ios-ci.yml'
+  pull_request:
+    branches: [P3-P4, main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/fidelune-ios-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fidelune-ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-test-and-lint:
+    name: Flutter Analyze, Unit/DB/Widget Tests & Host C Render Gate Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.44.0'
+
+      - name: Resolve Flutter dependencies and verify no sqlite3_flutter_libs
+        run: |
+          flutter pub get
+          if grep -q 'sqlite3_flutter_libs' pubspec.lock; then
+            echo "ERROR: sqlite3_flutter_libs must not be present in pubspec.lock" >&2
+            exit 1
+          fi
+
+      - name: Run Flutter static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run Flutter domain, DB/FTS5, state-machine, and widget tests
+        run: flutter test --no-pub
+
+      - name: Run host C unit tests for fidelune_output.c render gate
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror tools/mpv/fidelune_output.c tools/mpv/test_output.c -o "$RUNNER_TEMP/test-output"
+          "$RUNNER_TEMP/test-output"
+
+  ios-build-and-verify:
+    name: iOS Native Frameworks, Simulator XCTest & Unsigned Release Beta IPA
+    needs: [flutter-test-and-lint]
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 26.3 toolchain
+        run: |
+          if [ -d /Applications/Xcode_26.3.app/Contents/Developer ]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          else
+            echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          fi
+          ls -d /Applications/Xcode*.app || true
+
+      - name: Print selected Xcode and iOS SDK versions
+        run: |
+          echo "Using DEVELOPER_DIR=$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.44.0'
+
+      - name: Resolve Flutter dependencies (CocoaPods mode) and verify no sqlite3_flutter_libs
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter pub get
+          if grep -q 'sqlite3_flutter_libs' pubspec.lock; then
+            echo "ERROR: sqlite3_flutter_libs must not be present in pubspec.lock" >&2
+            exit 1
+          fi
+
+      - name: Restore cached Mpv.xcframework
+        id: mpv_cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/ios/Frameworks/Mpv.xcframework
+          key: fidelune-mpv-v0.36.0-${{ runner.os }}-${{ runner.arch }}-xcode-26.3-${{ hashFiles('app/tools/build_mpv_ios.sh', 'app/tools/mpv/**') }}
+
+      - name: Build pinned LGPL libmpv + FFmpeg XCFramework
+        if: steps.mpv_cache.outputs.cache-hit != 'true'
+        run: |
+          command -v meson >/dev/null && command -v ninja >/dev/null && command -v pkg-config >/dev/null || brew install meson ninja pkgconf
+          bash tools/build_mpv_ios.sh "$RUNNER_TEMP/fidelune-mpv-build"
+
+      - name: Save Mpv.xcframework cache
+        if: steps.mpv_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/ios/Frameworks/Mpv.xcframework
+          key: ${{ steps.mpv_cache.outputs.cache-primary-key }}
+
+      - name: Restore cached Flac.xcframework
+        id: flac_cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/ios/Frameworks/Flac.xcframework
+          key: fidelune-libflac-1.5.0-${{ runner.os }}-${{ runner.arch }}-xcode-26.3-${{ hashFiles('app/tools/build_libflac_ios.sh') }}
+
+      - name: Build pinned libFLAC 1.5.0 XCFramework
+        if: steps.flac_cache.outputs.cache-hit != 'true'
+        run: |
+          command -v cmake >/dev/null || brew install cmake
+          bash tools/build_libflac_ios.sh "$RUNNER_TEMP/fidelune-libflac-build"
+
+      - name: Save Flac.xcframework cache
+        if: steps.flac_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/ios/Frameworks/Flac.xcframework
+          key: ${{ steps.flac_cache.outputs.cache-primary-key }}
+
+      - name: Restore cached TagLib & Uchardet XCFrameworks
+        id: metadata_cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            app/ios/Frameworks/TagLib.xcframework
+            app/ios/Frameworks/Uchardet.xcframework
+          key: fidelune-metadata-taglib2.3.2-uchardet0.0.8-${{ runner.os }}-${{ runner.arch }}-xcode-26.3-${{ hashFiles('app/tools/build_metadata_ios.sh') }}
+
+      - name: Build pinned TagLib 2.3.2 & uchardet 0.0.8 XCFrameworks
+        if: steps.metadata_cache.outputs.cache-hit != 'true'
+        run: |
+          command -v cmake >/dev/null || brew install cmake
+          bash tools/build_metadata_ios.sh "$RUNNER_TEMP/fidelune-metadata-build"
+
+      - name: Save TagLib & Uchardet XCFrameworks cache
+        if: steps.metadata_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            app/ios/Frameworks/TagLib.xcframework
+            app/ios/Frameworks/Uchardet.xcframework
+          key: ${{ steps.metadata_cache.outputs.cache-primary-key }}
+
+      - name: Verify native XCFramework symbols, licenses, and pubspec.lock
+        run: bash tools/verify_native_frameworks.sh "$RUNNER_TEMP/fidelune-ci"
+
+      - name: Run iOS Simulator XCTest suite (SQLite FTS5/trigram & native bridges)
+        run: bash tools/test_ios_simulator.sh "$RUNNER_TEMP/fidelune-ci"
+
+      - name: Archive and verify unsigned Release Beta IPA & matching dSYMs
+        run: bash tools/archive_ios_beta.sh "$RUNNER_TEMP/fidelune-ci" "$ImageOS $ImageVersion" "${{ github.run_number }}"
+
+      - name: Upload unsigned Beta IPA, build metadata, and XCTest log
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fidelune-beta-unsigned-ipa-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/fidelune-ci/beta/Fidelune-V1.0-Beta-unsigned.ipa
+            ${{ runner.temp }}/fidelune-ci/beta/build-info.txt
+            ${{ runner.temp }}/fidelune-ci/beta/xctest-results.log
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload matching Beta dSYMs
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fidelune-beta-dsyms-${{ github.run_number }}
+          path: ${{ runner.temp }}/fidelune-ci/beta/Fidelune-V1.0-Beta-dsyms.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

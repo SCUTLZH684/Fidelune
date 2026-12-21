@@ -1,0 +1,18 @@
+**/Flutter/App.framework
+**/Flutter/Flutter.framework
+**/Flutter/Flutter.podspec
+**/Flutter/Generated.xcconfig
+**/Flutter/ephemeral
+**/Flutter/app.flx
+**/Flutter/app.zip
+**/Flutter/flutter_assets/
+**/Flutter/flutter_export_environment.sh
+**/ServiceDefinitions.json
+**/Runner/GeneratedPluginRegistrant.*
+Frameworks/Mpv.xcframework/
+Frameworks/Flac.xcframework/
+Frameworks/TagLib.xcframework/
+Frameworks/Uchardet.xcframework/
+
+# Exceptions to above rules.
+!**/ios/Flutter/default.xcconfig

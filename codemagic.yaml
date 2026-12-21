@@ -98,3 +98,149 @@ workflows:
       - .ci-p1t3/fixtures-p1t3.zip
       - .ci-p1t3/*-tests.log
       - .ci-p1t3/xctest-results.log
+
+  fidelune-beta-ios:
+    name: Fidelune V1.0 Beta iOS verification & unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: app
+    environment:
+      flutter: '3.44.0'
+      xcode: '26.3'
+      vars:
+        HOMEBREW_NO_AUTO_UPDATE: '1'
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/.cache/fidelune/beta
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: P3-P4
+          include: true
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        includes:
+          - app/
+          - codemagic.yaml
+    scripts:
+      - name: Show toolchain and run host C render gate unit tests
+        script: |
+          set -euo pipefail
+          work_dir="$CM_BUILD_DIR/.ci-beta"
+          mkdir -p "$work_dir"
+          uname -m
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          flutter --version
+          cc -std=c11 -O2 -Wall -Wextra -Werror tools/mpv/fidelune_output.c tools/mpv/test_output.c -o "$work_dir/test-output"
+          "$work_dir/test-output"
+      - name: Resolve Flutter dependencies, analyze, and run tests
+        script: |
+          set -euo pipefail
+          flutter config --no-enable-swift-package-manager
+          flutter pub get
+          if grep -q 'sqlite3_flutter_libs' pubspec.lock; then
+            echo "ERROR: sqlite3_flutter_libs must not be present in pubspec.lock" >&2
+            exit 1
+          fi
+          flutter analyze --no-pub
+          flutter test --no-pub 2>&1 | tee "$CM_BUILD_DIR/.ci-beta/flutter-tests.log"
+      - name: Restore or build Mpv.xcframework
+        script: |
+          set -euo pipefail
+          work_dir="$CM_BUILD_DIR/.ci-beta"
+          cache_dir="$HOME/.cache/fidelune/beta/mpv"
+          framework=ios/Frameworks/Mpv.xcframework
+          key="$({
+            uname -m
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-build-version
+            xcrun --sdk iphonesimulator --show-sdk-build-version
+            shasum -a 256 tools/build_mpv_ios.sh tools/mpv/*
+          } | shasum -a 256 | cut -d ' ' -f 1)"
+          if [ -d "$cache_dir/Mpv.xcframework" ] &&
+             [ "$(cat "$cache_dir/key" 2>/dev/null)" = "$key" ]; then
+            echo "Using cached Mpv.xcframework"
+            rm -rf "$framework"
+            ditto "$cache_dir/Mpv.xcframework" "$framework"
+          else
+            command -v meson >/dev/null && command -v ninja >/dev/null && command -v pkg-config >/dev/null || brew install meson ninja pkgconf
+            bash tools/build_mpv_ios.sh "$work_dir/fidelune-mpv-build"
+            mkdir -p "$cache_dir"
+            rm -rf "$cache_dir/Mpv.xcframework"
+            ditto "$framework" "$cache_dir/Mpv.xcframework"
+            printf '%s\n' "$key" > "$cache_dir/key"
+          fi
+      - name: Restore or build Flac.xcframework
+        script: |
+          set -euo pipefail
+          work_dir="$CM_BUILD_DIR/.ci-beta"
+          cache_dir="$HOME/.cache/fidelune/beta/flac"
+          framework=ios/Frameworks/Flac.xcframework
+          key="$({
+            uname -m
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-build-version
+            xcrun --sdk iphonesimulator --show-sdk-build-version
+            shasum -a 256 tools/build_libflac_ios.sh
+          } | shasum -a 256 | cut -d ' ' -f 1)"
+          if [ -d "$cache_dir/Flac.xcframework" ] &&
+             [ "$(cat "$cache_dir/key" 2>/dev/null)" = "$key" ]; then
+            echo "Using cached Flac.xcframework"
+            rm -rf "$framework"
+            ditto "$cache_dir/Flac.xcframework" "$framework"
+          else
+            command -v cmake >/dev/null || brew install cmake
+            bash tools/build_libflac_ios.sh "$work_dir/fidelune-libflac-build"
+            mkdir -p "$cache_dir"
+            rm -rf "$cache_dir/Flac.xcframework"
+            ditto "$framework" "$cache_dir/Flac.xcframework"
+            printf '%s\n' "$key" > "$cache_dir/key"
+          fi
+      - name: Restore or build TagLib and Uchardet XCFrameworks
+        script: |
+          set -euo pipefail
+          work_dir="$CM_BUILD_DIR/.ci-beta"
+          cache_dir="$HOME/.cache/fidelune/beta/metadata"
+          key="$({
+            uname -m
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-build-version
+            xcrun --sdk iphonesimulator --show-sdk-build-version
+            shasum -a 256 tools/build_metadata_ios.sh
+          } | shasum -a 256 | cut -d ' ' -f 1)"
+          if [ -d "$cache_dir/TagLib.xcframework" ] &&
+             [ -d "$cache_dir/Uchardet.xcframework" ] &&
+             [ "$(cat "$cache_dir/key" 2>/dev/null)" = "$key" ]; then
+            echo "Using cached TagLib & Uchardet XCFrameworks"
+            rm -rf ios/Frameworks/TagLib.xcframework ios/Frameworks/Uchardet.xcframework
+            ditto "$cache_dir/TagLib.xcframework" ios/Frameworks/TagLib.xcframework
+            ditto "$cache_dir/Uchardet.xcframework" ios/Frameworks/Uchardet.xcframework
+          else
+            command -v cmake >/dev/null || brew install cmake
+            bash tools/build_metadata_ios.sh "$work_dir/fidelune-metadata-build"
+            mkdir -p "$cache_dir"
+            rm -rf "$cache_dir/TagLib.xcframework" "$cache_dir/Uchardet.xcframework"
+            ditto ios/Frameworks/TagLib.xcframework "$cache_dir/TagLib.xcframework"
+            ditto ios/Frameworks/Uchardet.xcframework "$cache_dir/Uchardet.xcframework"
+            printf '%s\n' "$key" > "$cache_dir/key"
+          fi
+      - name: Verify all 4 native XCFrameworks
+        script: bash tools/verify_native_frameworks.sh "$CM_BUILD_DIR/.ci-beta"
+      - name: Run iOS Simulator XCTest
+        script: |
+          bash tools/test_ios_simulator.sh "$CM_BUILD_DIR/.ci-beta" \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120
+      - name: Archive and verify unsigned Beta IPA and dSYMs
+        script: bash tools/archive_ios_beta.sh "$CM_BUILD_DIR/.ci-beta" "Codemagic mac_mini_m2" "${PROJECT_BUILD_NUMBER:-1}"
+    artifacts:
+      - .ci-beta/beta/Fidelune-V1.0-Beta-unsigned.ipa
+      - .ci-beta/beta/Fidelune-V1.0-Beta-dsyms.zip
+      - .ci-beta/beta/build-info.txt
+      - .ci-beta/beta/xctest-results.log
+      - .ci-beta/flutter-tests.log
