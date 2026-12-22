@@ -227,17 +227,24 @@ final class RunnerTests: XCTestCase {
 
         let origWavDigest = try cueEngine.computePcmDigest(for: [wavImageURL], codec: "wav")
 
-        let wavTracks = (0..<3).map { i in
-            CueTransformTrackSpec(
-                trackId: "wav_t\(i + 1)",
-                cueTrackNo: Int64(i + 1),
-                title: "Mov \(i + 1)",
-                artist: "Fidelune",
-                album: "WAV Test",
-                startFrame: Int64(i) * trackFrames,
-                endFrame: Int64(i + 1) * trackFrames,
-                pregapStartFrame: nil,
-                outputFileName: nil
+        var wavTracks: [CueTransformTrackSpec?] = []
+        for i in 0..<3 {
+            let idx = Int64(i)
+            let nextIdx = Int64(i + 1)
+            let startF: Int64 = idx * trackFrames
+            let endF: Int64 = nextIdx * trackFrames
+            wavTracks.append(
+                CueTransformTrackSpec(
+                    trackId: "wav_t\(i + 1)",
+                    cueTrackNo: nextIdx,
+                    title: "Mov \(i + 1)",
+                    artist: "Fidelune",
+                    album: "WAV Test",
+                    startFrame: startF,
+                    endFrame: endF,
+                    pregapStartFrame: nil,
+                    outputFileName: nil
+                )
             )
         }
         let wavSplitTask = CueTransformTask(
@@ -314,17 +321,24 @@ final class RunnerTests: XCTestCase {
         let origFlacDigest = try cueEngine.computePcmDigest(for: [flacImageURL], codec: "flac")
         XCTAssertEqual(origFlacDigest.pcmSha256, origWavDigest.pcmSha256)
 
-        let flacTracks = (0..<3).map { i in
-            CueTransformTrackSpec(
-                trackId: "flac_t\(i + 1)",
-                cueTrackNo: Int64(i + 1),
-                title: "Part \(i + 1)",
-                artist: "Fidelune",
-                album: "FLAC Test",
-                startFrame: Int64(i) * trackFrames,
-                endFrame: Int64(i + 1) * trackFrames,
-                pregapStartFrame: nil,
-                outputFileName: nil
+        var flacTracks: [CueTransformTrackSpec?] = []
+        for i in 0..<3 {
+            let idx = Int64(i)
+            let nextIdx = Int64(i + 1)
+            let startF: Int64 = idx * trackFrames
+            let endF: Int64 = nextIdx * trackFrames
+            flacTracks.append(
+                CueTransformTrackSpec(
+                    trackId: "flac_t\(i + 1)",
+                    cueTrackNo: nextIdx,
+                    title: "Part \(i + 1)",
+                    artist: "Fidelune",
+                    album: "FLAC Test",
+                    startFrame: startF,
+                    endFrame: endF,
+                    pregapStartFrame: nil,
+                    outputFileName: nil
+                )
             )
         }
         let flacSplitTask = CueTransformTask(
