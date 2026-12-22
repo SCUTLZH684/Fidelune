@@ -257,3 +257,12 @@ flowchart TD
    - 是否复用了成熟可靠的解码、存储与系统能力，而非重复造轮子？
    - 是否只实现了当前已确认的首版需求，没有提前编写未启用的第三方接入、复杂插件框架或跨端冗余代码？
    - 是否严格遵守了第 2.1 节的全局红线及纠错标记、限期恢复记录和临时缓存各自的生命周期？
+
+---
+
+## 7. 当前实施状态记录（2026-12-22 · 分支 `P3-P4`）
+
+- **阶段 0 ～ 阶段 2（`G0`、`G1`、`G2`）**：全部完成并正式 `APPROVED`。
+- **阶段 3（`P3-T1`～`P3-T5`）与阶段 4（`P4-T1`～`P4-T6`）开发与自动化验证**：已在开发分支 `P3-P4` 合并完成正式客户端工程（`app/`）、杉菜水姬艺术版 V3.2 全套界面、Drift + `sqlite3` 3.5.2 Build Hooks Schema v1 数据库、增量扫描与纠错/自设/分类/歌单/文件与无损 CUE/搜索/发现/歌词/便携备份全量功能，以及 iOS 原生 `libmpv`/`FFmpeg`/C 渲染保护门/`libFLAC`/`TagLib 2.3.2`/`uchardet 0.0.8` 桥接。
+  - **自动化与云端构建实证**：本地 Windows 与 GitHub Actions Linux CI 均通过 `flutter analyze`（0 问题）、**97/97** Flutter 领域/数据库/状态机/Widget E2E 自动化测试及 C 渲染保护门单元测试；GitHub Actions `macos-15`（Xcode 26.3，Run `51079203603` @ `19a6540`）已通过 4 套原生 XCFramework 符号验证、iOS Simulator `RunnerTests` XCTest，并产出可签名安装的未签名 Release Beta IPA（`fidelune-beta-unsigned-ipa-6`，23.4 MB）及匹配 dSYMs（`fidelune-beta-dsyms-6`，38.7 MB）。
+  - **门禁与真机状态**：`G3` 真机验收项及阶段 5（`P5-T1`～`P5-T4` / `G4`）保留给实体 iPhone 与物理 DAC/外设实测，未以自动化测试代替真机签收。详见 [Phase 3+4 验收与覆盖报告](docs/verification/P3_P4_ACCEPTANCE_AND_COVERAGE_REPORT.md) 与 [iOS Beta 真机安装及验收指南](docs/verification/IOS_BETA_INSTALL_AND_DEVICE_ACCEPTANCE_GUIDE.md)。
