@@ -222,7 +222,7 @@ Future<_FileHashComputation> _computeFileHashesSafely(
     raf = await file.open(mode: FileMode.read);
     final sizeBefore = await raf.length();
     final mtimeBeforeNs =
-        (await file.lastModified()).microsecondsSinceEpoch * 1000;
+        statBefore.modified.microsecondsSinceEpoch * 1000;
 
     if (expected != null) {
       if (expected.fileSizeBytes != null &&
@@ -353,8 +353,9 @@ Future<_FileHashComputation> _computeFileHashesSafely(
     }
 
     final sizeAfter = await raf.length();
+    final statAfter = await file.stat();
     final mtimeAfterNs =
-        (await file.lastModified()).microsecondsSinceEpoch * 1000;
+        statAfter.modified.microsecondsSinceEpoch * 1000;
     if (sizeAfter != sizeBefore || mtimeAfterNs != mtimeBeforeNs) {
       return _FileHashComputation(
         fileSizeBytes: sizeAfter,

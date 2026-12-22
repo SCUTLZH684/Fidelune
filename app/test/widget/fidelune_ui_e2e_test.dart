@@ -345,6 +345,7 @@ void main() {
 
         // Tap continue -> persists welcome_completed and lands on 音源 (Sources) tab!
         await tester.tap(proceedBtn);
+        await _pumpUntilFound(tester, find.byType(FideluneShell));
         await _flushIoAndFrames(tester);
 
         expect(find.byType(WelcomePage), findsNothing);
