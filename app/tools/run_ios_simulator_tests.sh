@@ -26,4 +26,7 @@ xcodebuild test \
   -only-testing:RunnerTests \
   2>&1 | tee "$out_dir/xctest-results.log"
 
+# flutter 只识别已启动的模拟器；xcodebuild 结束后可能已将其关闭。
+xcrun simctl boot "$sim" 2>/dev/null || true
+xcrun simctl bootstatus "$sim" -b
 flutter test integration_test/platform_bridge_test.dart -d "$sim" --no-pub 2>&1 | tee "$out_dir/integration-test.log"
