@@ -193,9 +193,10 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(resolved.normalizedPath, "Album/\(nfc)")
     XCTAssertEqual(resolved.url.lastPathComponent, nfd)
 
-    let missing = try guardInstance.resolve("Album/\(nfc)/nested/new.flac")
+    let missing = try guardInstance.resolve("Album/missing/new.flac")
     XCTAssertFalse(missing.exists)
-    XCTAssertEqual(missing.relativePath, "Album/\(nfd)/nested/new.flac")
+    XCTAssertEqual(missing.relativePath, "Album/missing/new.flac")
+    XCTAssertEqual(missing.normalizedPath, "Album/missing/new.flac")
 
     let rootLink = layout.musicRootURL.appendingPathComponent("escape")
     try fm.createSymbolicLink(at: rootLink, withDestinationURL: layout.documentsURL)
@@ -211,7 +212,9 @@ final class RunnerTests: XCTestCase {
       }
     }
     XCTAssertThrowsError(try guardInstance.resolve("Album/\(nfc)/tail")) { error in
-      XCTAssertEqual((error as? BridgeFailure)?.kind, .invalidPath)
+      let failure = error as? BridgeFailure
+      XCTAssertEqual(failure?.kind, .invalidPath)
+      XCTAssertEqual(failure?.diagnostic, "中间段不是目录")
     }
   }
 
