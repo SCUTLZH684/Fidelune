@@ -1,0 +1,7 @@
+run=52748758109 commit=0049f34 (simulated failing assertion in app/test/startup_test.dart:11)
+step5=Resolve locked dependencies, analyze and test -> failure; steps 6-9 skipped; artifacts=0
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Fidelune CI negative probe": []>
+#4      main.<anonymous closure> (file:///Users/runner/work/Fidelune/Fidelune/app/test/startup_test.dart:11:5)
+##[error]0 tests passed, 1 failed.
+##[error]Process completed with exit code 1.
