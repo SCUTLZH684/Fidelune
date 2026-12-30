@@ -1,0 +1,128 @@
+name: V1 iOS
+
+on:
+  push:
+    branches: [V1-Implementation]
+    paths:
+      - 'app/**'
+      - '.github/workflows/v1-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v1-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test & archive unsigned iOS
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode toolchain
+        run: |
+          if [ -d /Applications/Xcode_26.3.app/Contents/Developer ]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          else
+            echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.44.0'
+
+      - name: Resolve locked dependencies, analyze and test
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+
+      - name: Archive unsigned Release IPA
+        run: flutter build ipa --release --no-codesign --no-pub --build-number "$BUILD_NUMBER"
+
+      - name: Verify and package IPA, symbols and metadata
+        run: |
+          archive=build/ios/archive/Runner.xcarchive
+          app="$archive/Products/Applications/Runner.app"
+          dsym="$archive/dSYMs/Runner.app.dSYM"
+          out="$RUNNER_TEMP/v1"
+          mkdir -p "$out/Payload"
+          test ! -e "$app/embedded.mobileprovision"
+          test ! -d "$app/_CodeSignature"
+          if codesign --display "$app/Runner" 2>/dev/null; then
+            echo "Unexpected signature on Runner"
+            exit 1
+          fi
+          test "$(lipo -archs "$app/Runner")" = arm64
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = io.github.scutlzh684.fidelune
+          app_version="$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' pubspec.yaml)"
+          test -n "$app_version"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "$app_version"
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$BUILD_NUMBER"
+          runner_uuid="$(dwarfdump --uuid "$app/Runner" | cut -d ' ' -f 2)"
+          test -n "$runner_uuid"
+          test "$(dwarfdump --uuid "$dsym" | cut -d ' ' -f 2)" = "$runner_uuid"
+          ditto "$app" "$out/Payload/Runner.app"
+          ditto -c -k --keepParent "$out/Payload" "$out/fidelune-unsigned.ipa"
+          ditto -c -k --keepParent "$archive/dSYMs" "$out/fidelune-dsyms.zip"
+          {
+            printf 'commit=%s\n' "$(git rev-parse HEAD)"
+            printf 'ref=%s\n' "$GITHUB_REF"
+            printf 'run_id=%s run_number=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER"
+            printf 'runner_image=%s %s\n' "$ImageOS" "$ImageVersion"
+            printf 'build=release %s\n' "$BUILD_NUMBER"
+            sw_vers
+            uname -m
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-version
+            flutter --version
+            printf 'pubspec_lock_sha256=%s\n' "$(shasum -a 256 pubspec.lock | cut -d ' ' -f 1)"
+            printf 'bundle_id=%s\n' "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+            printf 'bundle_short_version=%s\n' "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")"
+            printf 'bundle_version=%s\n' "$(plutil -extract CFBundleVersion raw "$app/Info.plist")"
+            printf 'minimum_os_version=%s\n' "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")"
+            printf 'archs=%s\n' "$(lipo -archs "$app/Runner")"
+            printf 'runner_uuid=%s\n' "$runner_uuid"
+            cd "$out"
+            wc -c fidelune-unsigned.ipa fidelune-dsyms.zip
+            shasum -a 256 fidelune-unsigned.ipa fidelune-dsyms.zip
+          } > "$out/build-info.txt"
+          cat "$out/build-info.txt"
+          {
+            printf '```\n'
+            cat "$out/build-info.txt"
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA and build metadata
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fidelune-ios
+          path: |
+            ${{ runner.temp }}/v1/fidelune-unsigned.ipa
+            ${{ runner.temp }}/v1/build-info.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload matching symbols
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fidelune-ios-symbols
+          path: ${{ runner.temp }}/v1/fidelune-dsyms.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
