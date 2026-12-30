@@ -1,0 +1,10 @@
+
+Running Xcode build...                                          
+Xcode build done.                                           243.7s
+::group::✅ sandbox layout, identity and error round trip
+D02 evidence layout: music=/Users/runner/Library/Developer/CoreSimulator/Devices/84580152-07FE-46A4-9F6A-F9B165C1FE69/data/Containers/Data/Application/A73F7E91-04E6-4BEF-AD96-811BEDF56B96/Documents/Music backupExcluded=true appSupportProtection=NSURLFileProtectionCompleteUntilFirstUserAuthentication artworkProtection=NSURLFileProtectionCompleteUntilFirstUserAuthentication protectedDataAvailable=true
+D02 evidence identity: relative=__d02_probe__/café.flac normalized=__d02_probe__/café.flac size=7 mtimeNs=1798643267720672905 documentId=null generationId={length = 12, bytes = 0xfbb833000300000002000000} resourceId={length = 16, bytes = 0xfbb83300030000000400000100000000} protection=NSURLFileProtectionCompleteUntilFirstUserAuthentication
+::endgroup::
+✅ lifecycle drain task, invalid args and watcher hint round trip
+
+🎉 2 tests passed.

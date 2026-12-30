@@ -1,0 +1,16 @@
+# 摘自 run 9 (52773093403) fidelune-ios/xctest-results.log；原日志 509568 B
+4150:Test Case '-[RunnerTests.RunnerTests testBridgeFailureWireFormatAndRequestValidation]' passed (0.081 seconds).
+4152:D02 evidence: identity=FileIdentity(relativePath: "Dir/track.flac", normalizedPath: "Dir/track.flac", exists: true, isDirectory: false, isRegularFile: true, sizeBytes: 11, mtimeNs: 1798642711620540499, fileResourceId: Optional("{length = 16, bytes = 0x88743300030000000400000100000000}"), documentId: nil, generationId: Optional("{length = 12, bytes = 0x887433000300000002000000}"), fileProtection: Optional("NSURLFileProtectionCompleteUntilFirstUserAuthentication"))
+4153:Test Case '-[RunnerTests.RunnerTests testFileIdentityInspectorReportsNativeIdentity]' passed (0.075 seconds).
+4155:Test Case '-[RunnerTests.RunnerTests testInfoPlistPublishesDocumentsToFilesApp]' passed (0.003 seconds).
+4157:Test Case '-[RunnerTests.RunnerTests testLifecycleEventsDrainTasksAndWatcher]' passed (2.561 seconds).
+4159:Test Case '-[RunnerTests.RunnerTests testMusicPathGuardRejectsNormalizationCollisionAndPreservesActualSpelling]' passed (0.068 seconds).
+4161:Test Case '-[RunnerTests.RunnerTests testMusicPathGuardRejectsUnsafeLexicalForms]' passed (0.003 seconds).
+4163:Test Case '-[RunnerTests.RunnerTests testSandboxFileBridgeRoundTripAndErrors]' passed (0.238 seconds).
+4165:D02 evidence: appSupportProtection=NSURLFileProtectionCompleteUntilFirstUserAuthentication artworkCacheProtection=NSURLFileProtectionCompleteUntilFirstUserAuthentication
+4166:Test Case '-[RunnerTests.RunnerTests testSandboxLayoutBuildsPartitionsBackupExclusionAndReadme]' passed (0.024 seconds).
+4168:Test Case '-[RunnerTests.RunnerTests testSandboxLayoutRejectsSymlinkedMusicRoot]' passed (0.007 seconds).
+4170:	 Executed 9 tests, with 0 failures (0 unexpected) in 3.060 (3.073) seconds
+4172:	 Executed 9 tests, with 0 failures (0 unexpected) in 3.060 (3.075) seconds
+4174:	 Executed 9 tests, with 0 failures (0 unexpected) in 3.060 (3.078) seconds
+4182:** TEST SUCCEEDED **
