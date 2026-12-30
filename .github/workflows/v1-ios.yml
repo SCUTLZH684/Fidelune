@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     name: Test & archive unsigned iOS
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     defaults:
       run:
