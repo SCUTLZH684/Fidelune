@@ -19,7 +19,7 @@ jobs:
   build:
     name: Test & archive unsigned iOS
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: app
@@ -44,11 +44,17 @@ jobs:
         with:
           flutter-version: '3.44.0'
 
-      - name: Resolve locked dependencies, analyze and test
+      - name: Resolve locked dependencies, verify generated bridge, analyze and test
         run: |
           flutter pub get --enforce-lockfile
+          bash tools/generate_bridge.sh
+          git diff --exit-code -- lib/platform/generated ios/Runner/Platform/Generated
+          dart format --output=none --set-exit-if-changed lib test integration_test
           flutter analyze --no-pub
           flutter test --no-pub
+
+      - name: Run iOS Simulator XCTest and Pigeon round-trip integration test
+        run: bash tools/run_ios_simulator_tests.sh "$RUNNER_TEMP/v1"
 
       - name: Archive unsigned Release IPA
         run: flutter build ipa --release --no-codesign --no-pub --build-number "$BUILD_NUMBER"
@@ -114,6 +120,8 @@ jobs:
           path: |
             ${{ runner.temp }}/v1/fidelune-unsigned.ipa
             ${{ runner.temp }}/v1/build-info.txt
+            ${{ runner.temp }}/v1/xctest-results.log
+            ${{ runner.temp }}/v1/integration-test.log
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

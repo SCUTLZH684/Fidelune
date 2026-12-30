@@ -16,6 +16,16 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		5747FEF7D271EE227D106F10 /* BridgeFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE0E2A4F75436AAD932E803 /* BridgeFailure.swift */; };
+		00B6EE5074755A4B37946E8D /* FileStat.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA389F93EC44C68548DCB1BD /* FileStat.swift */; };
+		E1D7F104B0FCAF6A7F3E9B21 /* SandboxLayoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE7F39BE2418EF7AC358C6F6 /* SandboxLayoutManager.swift */; };
+		F325DC3D799E523016EBC969 /* MusicPathGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5CBF8C2718ECD6CE4EFFC26 /* MusicPathGuard.swift */; };
+		33C00E5E06E177B05F73B07C /* FileIdentityInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC18F38C9A0D52DD1D700C5 /* FileIdentityInspector.swift */; };
+		0020A4A55859E955737CE4C9 /* SandboxFileBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50DC00CF2806F090CB317CD /* SandboxFileBridge.swift */; };
+		6DDDE43289CF305B4E8AD78F /* AppLifecycleBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8D59AFEB75A31D69E81255 /* AppLifecycleBridge.swift */; };
+		FB7011A0415DBFEB82989B4E /* MusicRootWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EFFD8814C7D8943AD6E4A64 /* MusicRootWatcher.swift */; };
+		51B9D69F23F07A070905C6B4 /* PlatformBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A402B8BFDDAB08F63423AC /* PlatformBridge.swift */; };
+		7FE810A655B0F77C4E49DFD5 /* PlatformBridge.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = 847400A827B766A08674D304 /* PlatformBridge.g.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +69,16 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		6FE0E2A4F75436AAD932E803 /* BridgeFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeFailure.swift; sourceTree = "<group>"; };
+		AA389F93EC44C68548DCB1BD /* FileStat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileStat.swift; sourceTree = "<group>"; };
+		EE7F39BE2418EF7AC358C6F6 /* SandboxLayoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxLayoutManager.swift; sourceTree = "<group>"; };
+		C5CBF8C2718ECD6CE4EFFC26 /* MusicPathGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPathGuard.swift; sourceTree = "<group>"; };
+		8CC18F38C9A0D52DD1D700C5 /* FileIdentityInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileIdentityInspector.swift; sourceTree = "<group>"; };
+		A50DC00CF2806F090CB317CD /* SandboxFileBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxFileBridge.swift; sourceTree = "<group>"; };
+		BE8D59AFEB75A31D69E81255 /* AppLifecycleBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLifecycleBridge.swift; sourceTree = "<group>"; };
+		6EFFD8814C7D8943AD6E4A64 /* MusicRootWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicRootWatcher.swift; sourceTree = "<group>"; };
+		72A402B8BFDDAB08F63423AC /* PlatformBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformBridge.swift; sourceTree = "<group>"; };
+		847400A827B766A08674D304 /* PlatformBridge.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformBridge.g.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -123,9 +143,35 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
+				8B21C775AD6CA9556DBF288D /* Platform */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		8B21C775AD6CA9556DBF288D /* Platform */ = {
+			isa = PBXGroup;
+			children = (
+				6FE0E2A4F75436AAD932E803 /* BridgeFailure.swift */,
+				AA389F93EC44C68548DCB1BD /* FileStat.swift */,
+				EE7F39BE2418EF7AC358C6F6 /* SandboxLayoutManager.swift */,
+				C5CBF8C2718ECD6CE4EFFC26 /* MusicPathGuard.swift */,
+				8CC18F38C9A0D52DD1D700C5 /* FileIdentityInspector.swift */,
+				A50DC00CF2806F090CB317CD /* SandboxFileBridge.swift */,
+				BE8D59AFEB75A31D69E81255 /* AppLifecycleBridge.swift */,
+				6EFFD8814C7D8943AD6E4A64 /* MusicRootWatcher.swift */,
+				72A402B8BFDDAB08F63423AC /* PlatformBridge.swift */,
+				6C597ED17D65B6EFED2B5CF9 /* Generated */,
+			);
+			path = Platform;
+			sourceTree = "<group>";
+		};
+		6C597ED17D65B6EFED2B5CF9 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				847400A827B766A08674D304 /* PlatformBridge.g.swift */,
+			);
+			path = Generated;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -284,6 +330,16 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				5747FEF7D271EE227D106F10 /* BridgeFailure.swift in Sources */,
+				00B6EE5074755A4B37946E8D /* FileStat.swift in Sources */,
+				E1D7F104B0FCAF6A7F3E9B21 /* SandboxLayoutManager.swift in Sources */,
+				F325DC3D799E523016EBC969 /* MusicPathGuard.swift in Sources */,
+				33C00E5E06E177B05F73B07C /* FileIdentityInspector.swift in Sources */,
+				0020A4A55859E955737CE4C9 /* SandboxFileBridge.swift in Sources */,
+				6DDDE43289CF305B4E8AD78F /* AppLifecycleBridge.swift in Sources */,
+				FB7011A0415DBFEB82989B4E /* MusicRootWatcher.swift in Sources */,
+				51B9D69F23F07A070905C6B4 /* PlatformBridge.swift in Sources */,
+				7FE810A655B0F77C4E49DFD5 /* PlatformBridge.g.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
