@@ -8,6 +8,5 @@ void main() {
 
     expect(find.byType(MaterialApp), findsOneWidget);
     expect(find.text('Fidelune'), findsOneWidget);
-    expect(find.text('Fidelune CI negative probe'), findsOneWidget);
   });
 }
