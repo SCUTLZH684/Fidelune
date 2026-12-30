@@ -50,8 +50,8 @@ struct BridgeFailure: Error, Equatable {
     return PigeonError(code: kind.wireCode, message: diagnostic ?? kind.wireCode, details: details)
   }
 
-  func withRequestIdIfMissing(_ requestId: String) -> BridgeFailure {
-    if self.requestId != nil { return self }
+  func withRequestIdIfMissing(_ requestId: String?) -> BridgeFailure {
+    guard let requestId = requestId, self.requestId == nil else { return self }
     return BridgeFailure(
       kind: kind,
       retryable: retryable,

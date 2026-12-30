@@ -83,7 +83,12 @@ struct MusicPathGuard {
 
   /// 解析相对路径：逐段枚举实际拼写、拒绝符号链接绕行，并返回 NFC 比较键。
   func resolve(_ relativePath: String, allowRoot: Bool = false, requestId: String? = nil) throws -> ResolvedMusicPath {
-    let segments = try Self.lexicalSegments(of: relativePath, allowRoot: allowRoot)
+    let segments: [String]
+    do {
+      segments = try Self.lexicalSegments(of: relativePath, allowRoot: allowRoot)
+    } catch let failure as BridgeFailure {
+      throw failure.withRequestIdIfMissing(requestId)
+    }
     let fm = layout.fileManager
     let rootURL = layout.musicRootURL
     guard let rootStat = FileStat.lstat(rootURL) else {
@@ -108,14 +113,14 @@ struct MusicPathGuard {
         actualSegments.append(segment)
         continue
       }
+      guard let currentStat = FileStat.lstat(currentURL), currentStat.isDirectory else {
+        throw Self.invalidPath("中间段不是目录", relativePath: relativePath, requestId: requestId)
+      }
       let entries: [String]
       do {
         entries = try fm.contentsOfDirectory(atPath: currentURL.path)
       } catch {
         let ns = error as NSError
-        if ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOTDIR) {
-          throw Self.invalidPath("中间段不是目录", relativePath: relativePath, requestId: requestId)
-        }
         if ns.domain == NSCocoaErrorDomain && ns.code == NSFileReadNoSuchFileError {
           exists = false
           actualSegments.append(segment)
