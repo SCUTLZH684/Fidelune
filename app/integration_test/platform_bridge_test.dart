@@ -99,14 +99,18 @@ void main() {
     expect(missing.exists, isFalse);
     expect(missing.normalizedPath, '__d02_probe__/missing.flac');
 
-    Future<void> expectInvalidPath(String relPath, String needle) async {
+    Future<void> expectInvalidPath(
+      String relPath,
+      String needle, {
+      String? expectedEcho,
+    }) async {
       try {
         await host.inspectFileIdentity(relPath);
         fail('expected BridgeFailure for $relPath');
       } on BridgeFailure catch (failure) {
         expect(failure.kind, BridgeErrorKind.invalidPath, reason: relPath);
         expect(failure.retryable, isFalse);
-        expect(failure.relativePath, relPath);
+        expect(failure.relativePath, expectedEcho ?? relPath);
         expect(failure.diagnostic, contains(needle));
         expect(isRequestId(failure.requestId ?? ''), isTrue);
       }
@@ -114,7 +118,8 @@ void main() {
 
     await expectInvalidPath('../outside.flac', '点段');
     await expectInvalidPath('a//b.flac', '空段');
-    await expectInvalidPath('a\u0000b.flac', 'NUL');
+    // 宿主拒绝 NUL；回传编码不能携带 NUL，错误回显为可见转义。
+    await expectInvalidPath('a\u0000b.flac', 'NUL', expectedEcho: r'a\0b.flac');
     await expectInvalidPath('C:/Music/a.flac', '卷前缀');
 
     final link = Link('${probeDir.path}/escape')

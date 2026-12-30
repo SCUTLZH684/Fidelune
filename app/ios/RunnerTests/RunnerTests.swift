@@ -316,6 +316,17 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(details?["diagnostic"] as? String, "disk full")
     XCTAssertEqual(details?["requestId"] as? String, requestId)
 
+    let nulPath = BridgeFailure(
+      kind: .invalidPath,
+      retryable: false,
+      relativePath: "a\0b.flac",
+      diagnostic: "路径包含 NUL",
+      requestId: requestId
+    )
+    let nulDetails = nulPath.pigeonError.details as? [String: Any]
+    XCTAssertEqual(nulDetails?["relativePath"] as? String, "a\\0b.flac")
+    XCTAssertEqual(nulPath.pigeonError.message, "路径包含 NUL")
+
     let space = BridgeFailure.fromFileError(
       NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
     )

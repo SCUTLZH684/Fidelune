@@ -44,10 +44,16 @@ struct BridgeFailure: Error, Equatable {
 
   var pigeonError: PigeonError {
     var details: [String: any Sendable] = ["retryable": retryable]
-    if let relativePath { details["relativePath"] = relativePath }
-    if let diagnostic { details["diagnostic"] = diagnostic }
+    if let relativePath { details["relativePath"] = Self.wireSafe(relativePath) }
+    if let diagnostic { details["diagnostic"] = Self.wireSafe(diagnostic) }
     if let requestId { details["requestId"] = requestId }
-    return PigeonError(code: kind.wireCode, message: diagnostic ?? kind.wireCode, details: details)
+    let message = diagnostic.map(Self.wireSafe) ?? kind.wireCode
+    return PigeonError(code: kind.wireCode, message: message, details: details)
+  }
+
+  /// 平台消息编码无法在回传字符串中携带 NUL（会被截断）；错误回显改用可见转义，输入本身仍在宿主被拒绝。
+  private static func wireSafe(_ value: String) -> String {
+    value.replacingOccurrences(of: "\0", with: "\\0")
   }
 
   func withRequestIdIfMissing(_ requestId: String?) -> BridgeFailure {
