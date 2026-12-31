@@ -1,0 +1,100 @@
+index 4af0bf29622..c9f711f64b5 100644
+--- a/packages/flutter_tools/lib/src/ios/simulators.dart
++++ b/packages/flutter_tools/lib/src/ios/simulators.dart
+@@ -384,7 +384,7 @@ class IOSSimulator extends Device {
+   @override
+   bool supportsRuntimeMode(BuildMode buildMode) => buildMode == BuildMode.debug;
+ 
+-  final _logReaders = <IOSApp?, DeviceLogReader>{};
++  final _logReaders = <IOSApp?, _IOSSimulatorLogReader>{};
+   _IOSSimulatorDevicePortForwarder? _portForwarder;
+ 
+   @override
+@@ -477,13 +477,17 @@ class IOSSimulator extends Device {
+ 
+     ProtocolDiscovery? vmServiceDiscovery;
+     if (debuggingOptions.debuggingEnabled) {
++      final _IOSSimulatorLogReader logReader = getLogReader(app: package);
+       vmServiceDiscovery = ProtocolDiscovery.vmService(
+-        getLogReader(app: package),
++        logReader,
+         ipv6: debuggingOptions.ipv6,
+         hostPort: debuggingOptions.hostVmServicePort,
+         devicePort: debuggingOptions.deviceVmServicePort,
+         logger: globals.logger,
+       );
++      // flutter/flutter#181771: `log stream` attaches asynchronously; wait for it
++      // before launching the app so the VM Service URI is not missed.
++      await logReader.waitUntilReady();
+     }
+ 
+     // Launch the updated application in the simulator.
+@@ -611,7 +615,7 @@ class IOSSimulator extends Device {
+   }
+ 
+   @override
+-  DeviceLogReader getLogReader({covariant IOSApp? app, bool includePastLogs = false}) {
++  _IOSSimulatorLogReader getLogReader({covariant IOSApp? app, bool includePastLogs = false}) {
+     assert(!includePastLogs, 'Past log reading not supported on iOS simulators.');
+     return _logReaders.putIfAbsent(app, () => _IOSSimulatorLogReader(this, app));
+   }
+@@ -819,6 +823,24 @@ class _IOSSimulatorLogReader extends SharedIOSDeviceLogReader {
+ 
+   final String? _appName;
+ 
++  final Completer<void> _ready = Completer<void>();
++
++  void _markReady() {
++    if (!_ready.isCompleted) {
++      _ready.complete();
++    }
++  }
++
++  Future<void> waitUntilReady() {
++    return _ready.future.timeout(
++      const Duration(minutes: 3),
++      onTimeout: () => throw TimeoutException(
++        'The iOS simulator log stream did not start.',
++        const Duration(minutes: 3),
++      ),
++    );
++  }
++
+   late final _linesController = StreamController<String>.broadcast(
+     onListen: _start,
+     onCancel: _stop,
+@@ -842,8 +864,16 @@ class _IOSSimulatorLogReader extends SharedIOSDeviceLogReader {
+     // Unified logging iOS 11 and greater (introduced in iOS 10).
+     if (await device.sdkMajorVersion >= 11) {
+       _deviceProcess = await launchDeviceUnifiedLogging(device, _appName);
+-      _deviceProcess?.stdout.transform(utf8LineDecoder).listen(_onUnifiedLoggingLine);
+-      _deviceProcess?.stderr.transform(utf8LineDecoder).listen(_onUnifiedLoggingLine);
++      _deviceProcess?.stdout.transform(utf8LineDecoder).listen((String line) {
++        _markReady();
++        _onUnifiedLoggingLine(line);
++      });
++      _deviceProcess?.stderr.transform(utf8LineDecoder).listen((String line) {
++        _markReady();
++        _onUnifiedLoggingLine(line);
++      });
++      // Even if the header line is filtered out, give `log stream` time to attach.
++      Future<void>.delayed(const Duration(seconds: 3), _markReady);
+     } else {
+       // Fall back to syslog parsing.
+       await device.ensureLogsExists();
+@@ -864,6 +894,7 @@ class _IOSSimulatorLogReader extends SharedIOSDeviceLogReader {
+     // cleanup in the callback.
+     unawaited(
+       _deviceProcess?.exitCode.whenComplete(() {
++        _markReady();
+         if (_linesController.hasListener) {
+           _linesController.close();
+         }
+@@ -1015,6 +1046,7 @@ class _IOSSimulatorLogReader extends SharedIOSDeviceLogReader {
+   }
+ 
+   void _stop() {
++    _markReady();
+     _deviceProcess?.kill();
+     _systemProcess?.kill();
+   }

@@ -29,4 +29,6 @@ xcodebuild test \
 # flutter 只识别已启动的模拟器；xcodebuild 结束后可能已将其关闭。
 xcrun simctl boot "$sim" 2>/dev/null || true
 xcrun simctl bootstatus "$sim" -b
+# 等待模拟器 log stream 就绪后再启动应用，规避 flutter/flutter#181771。
+bash tools/patch_flutter_tools.sh
 flutter test integration_test/platform_bridge_test.dart integration_test/database_test.dart -d "$sim" --no-pub 2>&1 | tee "$out_dir/integration-test.log"
