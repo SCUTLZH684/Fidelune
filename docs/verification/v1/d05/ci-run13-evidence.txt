@@ -1,0 +1,40 @@
+run=52928291422 run_number=13 commit=538c2a9148c7f0cc84c761c1844cf246b4e5d9f6
+url=https://github.com/SCUTLZH684/Fidelune/actions/runs/52928291422
+conclusion=success
+started=2026-12-31T08:04:55Z completed=2026-12-31T08:36:19Z
+
+--- step 5: macOS host (format / analyze / tests) ---
+2026-12-31T08:10:35Z 🎉 64 tests passed.
+
+--- step 6: iOS Simulator XCTest + integration ---
+2026-12-31T08:19:22Z ** TEST SUCCEEDED **
+	 Executed 9 tests, with 0 failures (0 unexpected) in 2.777 seconds
+2026-12-31T08:24:12Z Patched Flutter tool for flutter/flutter#181771 at /Users/runner/hostedtoolcache/flutter/stable-3.44.0-x64/flutter
+2026-12-31T08:28:31Z D02 evidence layout: music=.../Documents/Music backupExcluded=true ...
+2026-12-31T08:28:31Z D02 evidence identity: relative=__d02_probe__/café.flac ...
+2026-12-31T08:31:22Z D03 evidence ios sqlite: version=3.53.4 abi=ios_x64 source=2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc objects=99 options=...,ENABLE_FTS5,...
+2026-12-31T08:31:25Z 🎉 3 tests passed.
+
+--- step 7/8: archive + verify ---
+bundle_id=io.github.scutlzh684.fidelune
+bundle_short_version=0.1.0
+bundle_version=13
+minimum_os_version=13.0
+archs=arm64
+sqlite_lib_archs=arm64
+sqlite_lib_sha256=ad16d581884f371ff481a674caa0698617409b4b553ddc181add14fabc364ab3
+runner_uuid=93FF5204-28BD-315B-BBEC-FA0BD6BC6030
+9685295 fidelune-unsigned.ipa  sha256=a371ab031e09d3fcf168437331df6650846590d602255ed21727b07f36a71337
+38680057 fidelune-dsyms.zip  sha256=57f5acc3efd58c16929035a76ed825a41b63b66568671dfc537dd40a23d62b23
+
+--- toolchain / artifacts ---
+Flutter 3.44.0 • channel stable
+Xcode 26.3
+runner_image=macos15 20261215.0925.1
+pubspec_lock_sha256=55272290fff1a60f1dce5e369f12f71dac3c2bb005c13e15b5684163563691bf
+fidelune-ios artifact id=18316018581 size=10199450 B
+fidelune-ios-symbols artifact id=18315852631 size=38680207 B
+
+--- previous attempts (same code, upstream flutter/flutter#181771) ---
+run 11 attempt 1/2/3 (commit 24d1532): step 5 success (64 tests); step 6 first integration file passed, second file hung after "Xcode build done" until 60-min job timeout (canceled).
+run 12 (commit 54e323d): step 6 failed fast at 11m25s because patch path was relative to flutter_root (fixed in 538c2a9).

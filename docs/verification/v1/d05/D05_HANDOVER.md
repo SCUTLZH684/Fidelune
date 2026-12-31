@@ -1,6 +1,6 @@
 # D05 V3.2 样板与共用组件 · 交接记录
 
-**状态　待复核（开发自检与双主题对照已交付，待负责人视觉签收；真机安全区/字体回退待 K1）**　·　基线 `93aca1e`（V1-Implementation）→ 代码交付 `aed1b5b`　·　下一项 D06
+**状态　待复核（开发自检与双主题对照已交付，待负责人视觉签收；真机安全区/字体回退待 K1）**　·　基线 `93aca1e`（V1-Implementation）→ 代码交付 `aed1b5b`（CI 规避补丁 `54e323d`/`538c2a9`）　·　下一项 D06
 
 本卡只交付 V3.2 设计系统底座与共用组件，并用仅存在于测试/证据代码中的测试场景拼出「音源」与「带迷你栏的资料库」两屏用于双主题对照。真实页面、真实曲库、空库引导、搜索与设置内容分别由 D06、D21、D23、D27、D33、D35 等卡接入；`app/lib/ui/` 中不含演示数据或假播放逻辑。
 
@@ -103,11 +103,18 @@ FIDELUNE_CAPTURE_DIR=<输出目录> flutter test tools/capture/design_capture_te
 
 ### CI 运行记录
 
-待本卡文档提交推送后补充（`V1-Implementation` 推送触发 `.github/workflows/v1-ios.yml`）。
+| 运行 | 提交 | 结果 | 关键观测 |
+| --- | --- | --- | --- |
+| run 11 [52904769216](https://github.com/SCUTLZH684/Fidelune/actions/runs/52904769216) | `24d1532` | **failure**（3 次尝试均在步骤 6 超时取消） | 步骤 5 macOS 宿主通过（`64 tests passed`）；步骤 6 第一个集成测试 `platform_bridge_test.dart` 通过，第二个 `database_test.dart` 在 `Xcode build done` 后无输出直至 60 分钟超时，清理时孤儿进程为 `simctl`。定位为 Flutter 3.44.0 上游竞态 [flutter/flutter#181771](https://github.com/Flutter/Flutter/issues/181771)（`_IOSSimulatorLogReader` 异步 `onListen` 未等待 `log stream` 就绪即启动应用，热模拟器上错过 VM Service 日志行），与本卡代码无关。 |
+| run 12 [52925796730](https://github.com/SCUTLZH684/Fidelune/actions/runs/52925796730) | `54e323d` | **failure**（步骤 6 快速失败） | 新增 CI 规避补丁脚本，但 `git -C "$flutter_root" apply` 使用了相对路径导致找不到 patch 文件；属本卡 CI 脚本失误，已在 `538c2a9` 改为绝对路径。 |
+| run 13 [52928291422](https://github.com/SCUTLZH684/Fidelune/actions/runs/52928291422) | `538c2a9` | **success** | 步骤 5 `64 tests passed`；步骤 6 补丁生效（`Patched Flutter tool for flutter/flutter#181771`），XCTest 9/9 `** TEST SUCCEEDED **`，集成测试 `3 tests passed`（D02 2 项 + D03 `database_test.dart`）；步骤 7/8 Release 归档校验通过（arm64，`sqlite_lib_archs=arm64`、`sqlite_lib_sha256=ad16d581...`、Runner UUID `93FF5204-...`）；`fidelune-unsigned.ipa` 9,685,295 B、`fidelune-dsyms.zip` 38,680,057 B；artifact `fidelune-ios`（id 18316018581，10,199,450 B）、`fidelune-ios-symbols`（id 18315852631，38,680,207 B）。完整摘要见 [ci-run13-evidence.txt](ci-run13-evidence.txt)。 |
+
+CI 稳定性规避说明：`app/tools/run_ios_simulator_tests.sh` 在运行集成测试前调用 `app/tools/patch_flutter_tools.sh`，对 CI 临时 Flutter SDK 的 `flutter_tools/lib/src/ios/simulators.dart` 应用 `app/tools/patches/flutter_tools_ios_simulator_log_reader.patch`（等待 `simctl spawn log stream` 输出首行或最多 3 秒后再 `simctl launch`，超时 3 分钟报错），随后重建 `flutter_tools` 快照。只影响 CI 模拟器测试启动器，不改变产品代码、依赖锁文件、Flutter 版本或构建产物；脚本带版本校验（已打过则跳过，打不上则明确报错）。升级 Flutter 到包含 #181771 上游修复的版本后应删除该补丁与脚本。
 
 ## 遗留与后续接线
 
 - **待复核**：双主题首件视觉对照需负责人/独立审查签收；`backdrop-filter` 是否补做由负责人判断。
 - **待真机（K1）**：真实 iPhone 安全区（含灵动岛/底部横条）、系统字体回退与字重表现、真机滚动与动效。
-- **后续接线**：D06 用 `FidelunePage`、`FideluneHeader`、`FideluneDock`、`FideluneSourceCard` 接真实四栈/扉页/空库/设置；D21/D23/D27/D33/D35 复用行、分组、菜单、弹窗、轻提示、专辑卡与图标；正式封面由 D16/D21/D23 接入；D04/D17 等卡不受本卡影响。
-- 本卡未改动 `app/pubspec.lock`、iOS 工程配置、CI 工作流与数据库/平台桥代码。
+- **后续接线**：D06 用 `FidelunePage`、`FideluneHeader`、`FideluneDock`、`FideluneSourceCard` 接真实四栈/扉页/空库/设置；D21/D23/D27/D33/D35 复用行、分组、菜单、弹窗、轻提示、专辑卡与图标；正式封面由 D16/D21/D23 接入；D04/D17 等卡不受本卡影响。切页/路由变化时由 D06 调用 `FideluneToast.dismiss()`（对齐原型切页隐藏无撤销提示的行为）。
+- **工具链建议**：Flutter 3.44.0 的 iOS 模拟器日志竞态（#181771）已由上游修复；建议在后续单开一张工具链升级小卡，升级到含修复的 stable、删除 `app/tools/patch_flutter_tools.sh` 与补丁文件、重跑全量 CI；未升级前补丁长期有效。另建议给 CI 模拟器步骤加有界超时/看门狗，避免任何原因卡住都等到 60 分钟。
+- 本卡未改动 `app/pubspec.lock`、iOS 工程配置、CI 工作流与数据库/平台桥代码；仅新增 CI 侧 `flutter_tools` 规避补丁（`app/tools/patch_flutter_tools.sh`、`app/tools/patches/`）及在 `run_ios_simulator_tests.sh` 中调用。
