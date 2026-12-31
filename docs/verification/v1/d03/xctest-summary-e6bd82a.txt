@@ -1,0 +1,3 @@
+	 Executed 9 tests, with 0 failures (0 unexpected) in 3.315 (3.330) seconds
+	 Executed 9 tests, with 0 failures (0 unexpected) in 3.315 (3.534) seconds
+** TEST SUCCEEDED **

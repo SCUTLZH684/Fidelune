@@ -1,0 +1,25 @@
+00:00 +0: loading F:/GitHub/Projects/Fidelune/app/test/data/db/fidelune_database_test.dart
+00:00 +0: F:/GitHub/Projects/Fidelune/app/test/data/db/fidelune_database_test.dart: 打包库版本、架构与 compile_options 可读且 FTS5 trigram 可用
+D03 evidence sqlite: version=3.53.4 abi=windows_x64 source=2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc options=ATOMIC_INTRINSICS=0,COMPILER=msvc-1951,DEFAULT_AUTOVACUUM,DEFAULT_CACHE_SIZE=-2000,DEFAULT_FILE_FORMAT=4,DEFAULT_JOURNAL_SIZE_LIMIT=-1,DEFAULT_MEMSTATUS=0,DEFAULT_MMAP_SIZE=0,DEFAULT_PAGE_SIZE=4096,DEFAULT_PCACHE_INITSZ=20,DEFAULT_RECURSIVE_TRIGGERS,DEFAULT_SECTOR_SIZE=4096,DEFAULT_SYNCHRONOUS=2,DEFAULT_WAL_AUTOCHECKPOINT=1000,DEFAULT_WAL_SYNCHRONOUS=2,DEFAULT_WORKER_THREADS=0,DIRECT_OVERFLOW_READ,DQS=0,ENABLE_BATCH_ATOMIC_WRITE,ENABLE_DBSTAT_VTAB,ENABLE_FTS5,ENABLE_MATH_FUNCTIONS,ENABLE_PREUPDATE_HOOK,ENABLE_RTREE,ENABLE_SESSION,HAVE_ISNAN,MALLOC_SOFT_LIMIT=1024,MAX_ATTACHED=10,MAX_COLUMN=2000,MAX_COMPOUND_SELECT=500,MAX_DEFAULT_PAGE_SIZE=8192,MAX_EXPR_DEPTH=0,MAX_FUNCTION_ARG=1000,MAX_LENGTH=1000000000,MAX_LIKE_PATTERN_LENGTH=50000,MAX_MMAP_SIZE=0x7fff0000,MAX_PAGE_COUNT=0xfffffffe,MAX_PAGE_SIZE=65536,MAX_SQL_LENGTH=1000000000,MAX_TRIGGER_DEPTH=1000,MAX_VARIABLE_NUMBER=32766,MAX_VDBE_OP=250000000,MAX_WORKER_THREADS=8,MUTEX_W32,OMIT_AUTHORIZATION,OMIT_DECLTYPE,OMIT_DEPRECATED,OMIT_PROGRESS_CALLBACK,OMIT_SHARED_CACHE,OMIT_TCL_VARIABLE,STRICT_SUBTYPE,SYSTEM_MALLOC,TEMP_STORE=2,THREADSAFE=1,UNTESTABLE,USE_ALLOCA
+00:00 +1: F:/GitHub/Projects/Fidelune/app/test/data/db/fidelune_database_test.dart: 外键、WAL、FULL、有界忙等待与只读读池按连接角色生效
+00:00 +2: F:/GitHub/Projects/Fidelune/app/test/data/db/fidelune_database_test.dart: 重复初始化不多建：系统收藏唯一、版本保持 1、已写数据保留
+00:01 +3: F:/GitHub/Projects/Fidelune/app/test/data/db/fidelune_database_test.dart: 搜索投影触发器随 INSERT/UPDATE/DELETE 同步且通过 FTS 一致性校验
+00:01 +4: F:/GitHub/Projects/Fidelune/app/test/data/db/fidelune_database_test.dart: 搜索投影触发器随 INSERT/UPDATE/DELETE 同步且通过 FTS 一致性校验
+00:01 +5: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 初建库的对象、视图、索引、触发器与独立参照和快照一致
+00:02 +6: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 初建库的对象、视图、索引、触发器与独立参照和快照一致
+00:02 +7: F:/GitHub/Projects/Fidelune/app/test/data/db/fidelune_database_test.dart: 单写读池跨连接：未提交不可见、提交可见、回滚不残留
+00:02 +8: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 系统收藏内置项受唯一约束与触发器保护
+00:02 +9: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: CHECK 约束拒绝各表非法取值
+00:03 +10: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 唯一约束、部分唯一索引与外键约束按冻结规则生效
+00:03 +11: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 唯一约束、部分唯一索引与外键约束按冻结规则生效
+00:03 +12: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 唯一约束、部分唯一索引与外键约束按冻结规则生效
+00:03 +13: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 唯一约束、部分唯一索引与外键约束按冻结规则生效
+00:03 +14: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 外键动作：RESTRICT、级联、SET NULL 与延迟外键
+00:04 +15: F:/GitHub/Projects/Fidelune/app/test/data/db/schema_v1_test.dart: 视图 album_tracks 合并原生归属与自设附加关系并随数据变化
+00:04 +16: F:/GitHub/Projects/Fidelune/app/test/platform/platform_host_test.dart: host methods carry fresh valid request ids
+00:04 +17: F:/GitHub/Projects/Fidelune/app/test/platform/platform_host_test.dart: platform exceptions surface as structured BridgeFailure
+00:05 +18: F:/GitHub/Projects/Fidelune/app/test/platform/platform_host_test.dart: lifecycle events decode from pigeon channel messages
+00:06 +19: F:/GitHub/Projects/Fidelune/app/test/platform/request_id_test.dart: newRequestId produces lowercase v4 identifiers
+00:06 +20: F:/GitHub/Projects/Fidelune/app/test/platform/request_id_test.dart: isRequestId rejects malformed values
+00:07 +21: F:/GitHub/Projects/Fidelune/app/test/startup_test.dart: starts with the Fidelune carrier screen
+00:08 +22: All tests passed!

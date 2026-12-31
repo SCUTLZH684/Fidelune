@@ -1,0 +1,30 @@
+commit=e6bd82abd358a5d35eb3e0ce566b03ddbf8d63df
+ref=refs/heads/V1-Implementation
+run_id=52886772647 run_number=10
+runner_image=macos15 20261215.0925.1
+build=release 10
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+x86_64
+Xcode 26.3
+Build version 17C529
+26.2
+Flutter 3.44.0 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 559ffa3f75 (8 months ago) • 2026-05-15 14:13:13 -0700
+Engine • hash fcf463a2242790d1fdcd9d044f533080f5022e18 (revision 4c525dac5e) (7 months ago) • 2026-05-15 19:00:04.000Z
+Tools • Dart 3.12.0 • DevTools 2.57.0
+pubspec_lock_sha256=55272290fff1a60f1dce5e369f12f71dac3c2bb005c13e15b5684163563691bf
+bundle_id=io.github.scutlzh684.fidelune
+bundle_short_version=0.1.0
+bundle_version=10
+minimum_os_version=13.0
+archs=arm64
+sqlite_lib_archs=arm64
+sqlite_lib_sha256=ad16d581884f371ff481a674caa0698617409b4b553ddc181add14fabc364ab3
+runner_uuid=AB59EDFD-AE89-3393-A23A-F9CE9D18D6C3
+ 6768107 fidelune-unsigned.ipa
+ 38679736 fidelune-dsyms.zip
+ 45447843 total
+dbc9fe45533c48eb268666c0447bc2a7a1dc8662a1f86b6b5788430ea40b1207  fidelune-unsigned.ipa
+8817b1c573ee96c227482e340fe71b5491a40c07e91c5a74e5a21128bdd00b75  fidelune-dsyms.zip

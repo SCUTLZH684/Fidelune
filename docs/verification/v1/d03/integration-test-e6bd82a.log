@@ -1,0 +1,15 @@
+
+Running Xcode build...                                          
+Xcode build done.                                           158.9s
+::group::✅ /Users/runner/work/Fidelune/Fidelune/app/integration_test/platform_bridge_test.dart: sandbox layout, identity and error round trip
+D02 evidence layout: music=/Users/runner/Library/Developer/CoreSimulator/Devices/84580152-07FE-46A4-9F6A-F9B165C1FE69/data/Containers/Data/Application/4DB7B73E-1D09-42A3-955E-D0E4B357D907/Documents/Music backupExcluded=true appSupportProtection=NSURLFileProtectionCompleteUntilFirstUserAuthentication artworkProtection=NSURLFileProtectionCompleteUntilFirstUserAuthentication protectedDataAvailable=true
+D02 evidence identity: relative=__d02_probe__/café.flac normalized=__d02_probe__/café.flac size=7 mtimeNs=1798685684344452947 documentId=null generationId={length = 12, bytes = 0x3aee33000300000002000000} resourceId={length = 16, bytes = 0x3aee3300030000000700000100000000} protection=NSURLFileProtectionCompleteUntilFirstUserAuthentication
+::endgroup::
+✅ /Users/runner/work/Fidelune/Fidelune/app/integration_test/platform_bridge_test.dart: lifecycle drain task, invalid args and watcher hint round trip
+Running Xcode build...                                          
+Xcode build done.                                           101.1s
+::group::✅ /Users/runner/work/Fidelune/Fidelune/app/integration_test/database_test.dart: packaged sqlite on real app database path: schema, pragmas, trigram, RETURNING, read pool
+D03 evidence ios sqlite: version=3.53.4 abi=ios_x64 source=2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc objects=99 options=ATOMIC_INTRINSICS=1,COMPILER=clang-21.0.0,DEFAULT_AUTOVACUUM,DEFAULT_CACHE_SIZE=-2000,DEFAULT_FILE_FORMAT=4,DEFAULT_JOURNAL_SIZE_LIMIT=-1,DEFAULT_MEMSTATUS=0,DEFAULT_MMAP_SIZE=0,DEFAULT_PAGE_SIZE=4096,DEFAULT_PCACHE_INITSZ=20,DEFAULT_RECURSIVE_TRIGGERS,DEFAULT_SECTOR_SIZE=4096,DEFAULT_SYNCHRONOUS=2,DEFAULT_WAL_AUTOCHECKPOINT=1000,DEFAULT_WAL_SYNCHRONOUS=2,DEFAULT_WORKER_THREADS=0,DIRECT_OVERFLOW_READ,DQS=0,ENABLE_BATCH_ATOMIC_WRITE,ENABLE_DBSTAT_VTAB,ENABLE_FTS5,ENABLE_MATH_FUNCTIONS,ENABLE_PREUPDATE_HOOK,ENABLE_RTREE,ENABLE_SESSION,HAVE_ISNAN,MALLOC_SOFT_LIMIT=1024,MAX_ATTACHED=10,MAX_COLUMN=2000,MAX_COMPOUND_SELECT=500,MAX_DEFAULT_PAGE_SIZE=8192,MAX_EXPR_DEPTH=0,MAX_FUNCTION_ARG=1000,MAX_LENGTH=1000000000,MAX_LIKE_PATTERN_LENGTH=50000,MAX_MMAP_SIZE=0x7fff0000,MAX_PAGE_COUNT=0xfffffffe,MAX_PAGE_SIZE=65536,MAX_SQL_LENGTH=1000000000,MAX_TRIGGER_DEPTH=1000,MAX_VARIABLE_NUMBER=32766,MAX_VDBE_OP=250000000,MAX_WORKER_THREADS=8,MUTEX_PTHREADS,OMIT_AUTHORIZATION,OMIT_DECLTYPE,OMIT_DEPRECATED,OMIT_PROGRESS_CALLBACK,OMIT_SHARED_CACHE,OMIT_TCL_VARIABLE,STRICT_SUBTYPE,SYSTEM_MALLOC,TEMP_STORE=2,THREADSAFE=1,UNTESTABLE,USE_ALLOCA
+::endgroup::
+
+🎉 3 tests passed.
