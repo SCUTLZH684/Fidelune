@@ -5,7 +5,7 @@
 # 仅修改 CI 临时 Flutter SDK 的 flutter_tools，不改变产品代码、依赖或构建产物。
 set -euo pipefail
 cd "$(dirname "$0")/.."
-patch_file="tools/patches/flutter_tools_ios_simulator_log_reader.patch"
+patch_file="$(pwd)/tools/patches/flutter_tools_ios_simulator_log_reader.patch"
 
 flutter_bin="$(command -v flutter)"
 flutter_root="${FLUTTER_ROOT:-$(python3 -c 'import os,sys; print(os.path.dirname(os.path.dirname(os.path.realpath(sys.argv[1]))))' "$flutter_bin")}"
