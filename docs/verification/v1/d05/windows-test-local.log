@@ -1,0 +1,18 @@
+$ flutter pub get --enforce-lockfile
+Got dependencies!
+29 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+
+$ dart format --output=none --set-exit-if-changed lib test integration_test
+Formatted 41 files (0 changed) in 0.53 seconds.
+exit=0
+
+$ flutter analyze --no-pub
+Analyzing app...                                                
+No issues found! (ran in 25.1s)
+
+$ flutter test --no-pub
+00:07 +61: F:/GitHub/Projects/Fidelune/app/test/ui/fidelune_scenes_test.dart: 深色、跟随系统与减少动态效果 深色令牌生效：标题、行、卡片与选中态使用深色表
+00:07 +62: F:/GitHub/Projects/Fidelune/app/test/ui/fidelune_scenes_test.dart: 深色、跟随系统与减少动态效果 ThemeMode.system 跟随系统明暗
+00:07 +63: F:/GitHub/Projects/Fidelune/app/test/ui/fidelune_scenes_test.dart: 深色、跟随系统与减少动态效果 减少动态效果仍可辨状态：星标变色、导航选中态即时更新
+00:07 +64: All tests passed!
