@@ -73,6 +73,9 @@ jobs:
             exit 1
           fi
           test "$(lipo -archs "$app/Runner")" = arm64
+          sqlite_lib="$app/Frameworks/sqlite3.framework/sqlite3"
+          test -f "$sqlite_lib"
+          test "$(lipo -archs "$sqlite_lib")" = arm64
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = io.github.scutlzh684.fidelune
           app_version="$(sed -n 's/^version: *\([^+]*\)+.*/\1/p' pubspec.yaml)"
           test -n "$app_version"
@@ -101,6 +104,8 @@ jobs:
             printf 'bundle_version=%s\n' "$(plutil -extract CFBundleVersion raw "$app/Info.plist")"
             printf 'minimum_os_version=%s\n' "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")"
             printf 'archs=%s\n' "$(lipo -archs "$app/Runner")"
+            printf 'sqlite_lib_archs=%s\n' "$(lipo -archs "$app/Frameworks/sqlite3.framework/sqlite3")"
+            printf 'sqlite_lib_sha256=%s\n' "$(shasum -a 256 "$app/Frameworks/sqlite3.framework/sqlite3" | cut -d ' ' -f 1)"
             printf 'runner_uuid=%s\n' "$runner_uuid"
             cd "$out"
             wc -c fidelune-unsigned.ipa fidelune-dsyms.zip

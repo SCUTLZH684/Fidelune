@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI（macOS + Xcode）：在 iOS 模拟器运行 RunnerTests 与 Pigeon 往返集成测试（D02）。
+# CI（macOS + Xcode）：在 iOS 模拟器运行 RunnerTests 与 Pigeon/数据库集成测试（D02、D03）。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out_dir="${1:?Pass the CI work directory}"
@@ -29,4 +29,4 @@ xcodebuild test \
 # flutter 只识别已启动的模拟器；xcodebuild 结束后可能已将其关闭。
 xcrun simctl boot "$sim" 2>/dev/null || true
 xcrun simctl bootstatus "$sim" -b
-flutter test integration_test/platform_bridge_test.dart -d "$sim" --no-pub 2>&1 | tee "$out_dir/integration-test.log"
+flutter test integration_test/platform_bridge_test.dart integration_test/database_test.dart -d "$sim" --no-pub 2>&1 | tee "$out_dir/integration-test.log"
